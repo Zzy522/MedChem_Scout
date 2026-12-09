@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "medchem-scout"
+version = "0.1.0"
+description = "Evidence-preserving medicinal chemistry literature extraction"
+requires-python = ">=3.10"
+dynamic = ["dependencies"]
+
+[project.scripts]
+medchem-scout = "medchem_scout.scout.server:main"
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}
+
+[tool.setuptools.packages.find]
+include = ["medchem_scout*"]
+
+[tool.setuptools.package-data]
+medchem_scout = ["profiles/*.yaml", "prompts/*.yaml", "config/*.yaml", "web/*.html", "web/*.js", "scout/static/*"]

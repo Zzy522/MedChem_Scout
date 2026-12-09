@@ -1,0 +1,107 @@
+# ──────────────────────────────────────────────────────────
+#  期刊路由配置（可扩展）
+#  ──────────────────────────────────────────────────────────
+#  用途：根据期刊家族，定制 IUPAC 结构提取范围和活性提取范围。
+#  规则说明：
+#    structure_scope — 优先搜索 IUPAC 名称的章节/区域。
+#    activity_scope  — 优先搜索活性数据的章节/区域。
+#    iupac_blocks_route — JMC 特有：自动裁剪到 EXPERIMENTAL SECTION 止。
+#  添加新期刊：
+#    在对应 journal_family 下新增一条即可。
+#    例如 ACS Chemical Biology:
+#      acs_chem_biol:
+#        display_name: "ACS Chemical Biology"
+#        structure_scope: [...]
+#        activity_scope: [...]
+# ──────────────────────────────────────────────────────────
+
+journal_routes:
+  jmc:
+    display_name: "Journal of Medicinal Chemistry"
+    structure_scope:
+      - "experimental section"
+      - "synthesis"
+      - "characterization"
+      - "supplementary"
+    activity_scope:
+      - "results"
+      - "table"
+      - "figure"
+      - "supplementary"
+      - "bioassay"
+    # JMC 专属：从 EXPERIMENTAL SECTION 开始裁剪，到停止标题截止
+    iupac_route_slice: "experimental_section_first"
+
+  nc:
+    display_name: "Nature Communications"
+    structure_scope:
+      - "supplementary information"
+      - "synthesis"
+      - "characterization"
+    activity_scope:
+      - "results"
+      - "table"
+      - "figure"
+      - "supplementary"
+      - "assay"
+    # Nature 系列：IUPAC 通常在 SI 中，主文只扫 overview
+    iupac_route_slice: "supplementary_first"
+
+  ncb:
+    display_name: "Nature Chemical Biology"
+    structure_scope:
+      - "supplementary information"
+      - "synthesis"
+      - "characterization"
+    activity_scope:
+      - "results"
+      - "table"
+      - "figure"
+      - "supplementary"
+      - "assay"
+    # NCB 专属：
+    #   noise_headings  — 逐节过滤（仅删除该节，不截断后续内容）
+    #     例：References 删除后，后续 Additional Information / Extended Data Fig 仍保留
+    #   hard_stop_headings — 硬截断（该节及之后全部不传入 LLM）
+    #     经验表明 nature portfolio / Reporting Summary 之后仅有元信息
+    iupac_route_slice: "supplementary_first"
+    noise_headings:
+      - "METHODS"
+      - "REFERENCES"
+      - "DATA AVAILABILITY"
+      - "ACKNOWLEDGEMENTS"
+      - "ACKNOWLEDGMENTS"
+      - "AUTHOR CONTRIBUTIONS"
+      - "FUNDING"
+      - "COMPETING INTERESTS"
+    hard_stop_headings:
+      - "NATURE PORTFOLIO"
+      - "REPORTING SUMMARY"
+
+  generic:
+    display_name: "Generic / Unknown Journal"
+    structure_scope:
+      - "synthesis"
+      - "experimental"
+      - "characterization"
+      - "supplementary"
+    activity_scope:
+      - "results"
+      - "table"
+      - "figure"
+      - "supplementary"
+      - "bioactivity"
+    iupac_route_slice: "default"
+
+# ──────────────────────────────────────────────────────────
+#  文章类型路由调整（叠加在 journal 路由之上）
+#  当 article_type 为 dualtarget 时，扩展 activity_scope。
+# ──────────────────────────────────────────────────────────
+
+article_type_overrides:
+  dualtarget:
+    activity_scope_append:
+      - "dual target"
+      - "multi-target"
+      - "bispecific"
+      - "secondary target"

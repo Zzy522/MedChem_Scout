@@ -1,0 +1,7 @@
+include README.md requirements.txt environment.yml .env.example start-local.ps1
+recursive-include docs *.md *.json
+recursive-include medchem_scout *.yaml *.html *.js *.css
+recursive-include tests *.py *.csv
+recursive-include scripts *.py
+recursive-include auxiliary_scripts *.py *.ps1 *.sh
+global-exclude *.pyc *.pyo

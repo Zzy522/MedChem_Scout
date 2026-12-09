@@ -1,0 +1,19 @@
+version: 1
+# Exact user-supplied SMILES. Matching is graph substructure matching, not whole-molecule equality.
+# Implicit hydrogen counts, stereochemistry and radical electrons are not query constraints.
+# First match wins; all multiple matches are retained and flagged for review.
+fields:
+  Pharmacophore:
+    fallback: miscellaneous
+    patterns:
+      - label: Dihydrouracil
+        smiles: 'O=C(N1)CC[N]C1=O'
+      - label: Glutarimide
+        smiles: 'O=C(N1)CCCC1=O'
+  Core:
+    fallback: Non-domideType
+    patterns:
+      - label: ThalidomideType
+        smiles: 'O=C(N(C1=O)C2CCC(NC2=O)=O)C3=C1C=CC=C3'
+      - label: LenalidomideType
+        smiles: 'O=C1C2=CC=CC=C2CN1C3CCC(NC3=O)=O'

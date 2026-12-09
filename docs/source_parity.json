@@ -1,0 +1,16 @@
+{
+  "original_python_files": 82,
+  "unchanged_python_ast_except_namespace": 75,
+  "changed": [
+    "clients/llm_client.py",
+    "core/checkpoints.py",
+    "core/evidence.py",
+    "core/schemas.py",
+    "general/export.py",
+    "general/workflow.py",
+    "pipelines/full_from_parse.py"
+  ],
+  "missing": [],
+  "historical_source_files_verified": 316,
+  "historical_source_hash_failures": []
+}

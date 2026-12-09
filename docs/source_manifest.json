@@ -1,0 +1,1898 @@
+[
+  {
+    "origin": "V2",
+    "path": "medchem_agent/__init__.py",
+    "sha256": "a44aaabb589159e371b877126d0428adf1832c21c6f6cd865c8fe16ac07d7991",
+    "destination": "medchem_scout/__init__.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/agents/activity_extractor_agent.py",
+    "sha256": "6109bc1a43a0abad3fd83875995a65c036da23437ee24404118989eda6b01931",
+    "destination": "medchem_scout/agents/activity_extractor_agent.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/agents/figure_extractor_agent.py",
+    "sha256": "acd5d5740090adf5d65ceeb5389c51abbec867ebef94789948213863080611b8",
+    "destination": "medchem_scout/agents/figure_extractor_agent.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/agents/iupac_extractor_agent.py",
+    "sha256": "bae8076b652e2f3ede6413ec160c287aeae707f8d31fdd1fb07251b8580807c1",
+    "destination": "medchem_scout/agents/iupac_extractor_agent.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/agents/iupac_repair_agent.py",
+    "sha256": "d35f6a1db6b47b880a8807fbed977b95ba172e65bfc6a47a99f6c6722c268c81",
+    "destination": "medchem_scout/agents/iupac_repair_agent.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/agents/layout_parser_agent.py",
+    "sha256": "1836973463d86b9eb9ce08fb23b0f431368ab713dc2186998217d3d3e86d81d4",
+    "destination": "medchem_scout/agents/layout_parser_agent.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/agents/literature_classifier_agent.py",
+    "sha256": "98c3edc83433a6f769903ad9c271e63a61edbd98a6e3b12ace3784db5b18c761",
+    "destination": "medchem_scout/agents/literature_classifier_agent.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/agents/page_scope_agent.py",
+    "sha256": "17ce565ba166a4ac072fd6ceb38248e210db9ca308b0fa548a81b8984e9eef92",
+    "destination": "medchem_scout/agents/page_scope_agent.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/agents/smiles_backfill_agent.py",
+    "sha256": "0c1f607543cb9b73332eb732f8674d95621fddf159cac4ef72ddb4dd25e4b562",
+    "destination": "medchem_scout/agents/smiles_backfill_agent.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/agents/verification_agent.py",
+    "sha256": "90eb33bc1e46faef697cac0f38ed56c46980ba88ca87f81533e7c7285099727d",
+    "destination": "medchem_scout/agents/verification_agent.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/agents/__init__.py",
+    "sha256": "2156199a093d0b4d1840efd027a50d3ca6f07e7815c396e33b160bcc1fef7c2d",
+    "destination": "medchem_scout/agents/__init__.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/clients/decimer_client.py",
+    "sha256": "88dbd70785d53b17437f927fc64130bd2a2946cd5c59e2a42c2321f18921ab15",
+    "destination": "medchem_scout/clients/decimer_client.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/clients/llm_client.py",
+    "sha256": "76d0bea4dd0e24cd366edc89fd9d830ca80993b0a995eb7c396c6070d792a91c",
+    "destination": "medchem_scout/clients/llm_client.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/clients/mineru_client.py",
+    "sha256": "6965d820644c4e8b29fc583eb20bb03c8bff873c55204687bc01b2ec1464390b",
+    "destination": "medchem_scout/clients/mineru_client.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/clients/opsin_client.py",
+    "sha256": "5b8bf0d26af48edef432f3f9c41f46eec7ba46c1e7f4abaace52e33968f91d9e",
+    "destination": "medchem_scout/clients/opsin_client.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/clients/paddleocr_vl_client.py",
+    "sha256": "35f01669f9a01ec460dc1e9f958c04b8bb9e965a943d5945c8852dbf415d25d2",
+    "destination": "medchem_scout/clients/paddleocr_vl_client.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/clients/pubchem_client.py",
+    "sha256": "c61dcb920da1d4c734a08e922fe2952476142f98f0b5db9f0788fd869ccfd19c",
+    "destination": "medchem_scout/clients/pubchem_client.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/clients/pymupdf_client.py",
+    "sha256": "45ef8cc71eac2841a5d17a8c6539a05bd5c0434b16a3549991aa57af7a0390c4",
+    "destination": "medchem_scout/clients/pymupdf_client.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/clients/__init__.py",
+    "sha256": "a13657b303ca4d256930a9c03f33abc6c1170ea003b5646677fce767ba8f195a",
+    "destination": "medchem_scout/clients/__init__.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/config/journal_routes.yaml",
+    "sha256": "69dc76e920ecb75ff060cd51e1614ed24ab854165aaf390fe624682f7909741d",
+    "destination": "medchem_scout/config/journal_routes.yaml"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/config/settings.py",
+    "sha256": "ab9c46ddf960c7982bba411baff6dc8dc141b7b711130198646462f25273dc6d",
+    "destination": "medchem_scout/config/settings.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/config/__init__.py",
+    "sha256": "814017dd4019112292dc2253b14e59706cc40fa23f49972ee0dac0bddcface5e",
+    "destination": "medchem_scout/config/__init__.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/core/checkpoints.py",
+    "sha256": "aaacf41b758a180c9ab1f5b2a79e3576ff2cbc980c2633081a29c2047e1f0db0",
+    "destination": "medchem_scout/core/checkpoints.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/core/evidence.py",
+    "sha256": "bb8f3442015eb3e725ae74bfe579da80fd609001695eafe884e8adf051bd6deb",
+    "destination": "medchem_scout/core/evidence.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/core/mass_utils.py",
+    "sha256": "368093a0885cd9a347afb004a03ae78df91f0a7aeee2a4e4a8daced4c8fa49a7",
+    "destination": "medchem_scout/core/mass_utils.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/core/prompt_loader.py",
+    "sha256": "976b2ae97d35fe9498c7cf8a3d7ba396b7845c7b8ff05484587bca9453a3eec3",
+    "destination": "medchem_scout/core/prompt_loader.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/core/schemas.py",
+    "sha256": "f3f44284640bdd044208863e2afe36b9c9b2da6cc93ec4528677b3ab1ca9680f",
+    "destination": "medchem_scout/core/schemas.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/core/shared_utils.py",
+    "sha256": "fdb3ee633b4d0796b3386bcd07b60873b8f048ba5aeae880591f8fb3758b8aa7",
+    "destination": "medchem_scout/core/shared_utils.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/core/structure_validation.py",
+    "sha256": "93f0d35ee4a3cb45e8c6ec234f621277442b62c14c7f2773b88af4dc8dda3059",
+    "destination": "medchem_scout/core/structure_validation.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/core/text_normalization.py",
+    "sha256": "8b9c34ed206f376c96a402da7bfa7fead6028b204d25b82888e73840116b4971",
+    "destination": "medchem_scout/core/text_normalization.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/core/tracing.py",
+    "sha256": "bc0cfccd4f27e1835d2f528066bc03b402a9b7d01659f5d51985bd635d41c469",
+    "destination": "medchem_scout/core/tracing.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/core/__init__.py",
+    "sha256": "cff55c8d9591965ffb8aa2671591d068238cc9ad9f9293c254b2862b5440a950",
+    "destination": "medchem_scout/core/__init__.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/general/audit.py",
+    "sha256": "38868b6ce44af9a74ef3f434e4b92782ea7d5a87d32d670047596a79571e973d",
+    "destination": "medchem_scout/general/audit.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/general/export.py",
+    "sha256": "607d957dfd6c96897ba719df51cab50a520ada06e45f4aeef52c26a3d3ceaceb",
+    "destination": "medchem_scout/general/export.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/general/ingest.py",
+    "sha256": "484e31f99d8ed98c10dfdea2daff3dd85b9e40ef10f445fe181b8caefc909b4f",
+    "destination": "medchem_scout/general/ingest.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/general/measurements.py",
+    "sha256": "ebdbccac64cc2d842f52fee2f345a568edee5c06c4e3a51a950cbdac601bc193",
+    "destination": "medchem_scout/general/measurements.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/general/ocr.py",
+    "sha256": "398e165ff9de7c2645c0fc99c6c9e8720681e36436209cb7dcae78ddcc164d32",
+    "destination": "medchem_scout/general/ocr.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/general/profiles.py",
+    "sha256": "c04abfdf0494b3a1de99af65ea9f70d1997e01644efb73619c28450f6a223094",
+    "destination": "medchem_scout/general/profiles.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/general/service.py",
+    "sha256": "b5d13f8de2dc9fc79a92adf71f2b08361c5fa8c16602717ff02d9e76b92a4310",
+    "destination": "medchem_scout/general/service.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/general/si_text.py",
+    "sha256": "b5f96e79834cb62c2f91b74328fbc7c80e0f6a4f64b58ef6f2e9f4276dfc24be",
+    "destination": "medchem_scout/general/si_text.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/general/tables.py",
+    "sha256": "1ddbf344736539dad1384726d91ce0e4667b03ff40374308b2535ddf84b8cf17",
+    "destination": "medchem_scout/general/tables.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/general/workflow.py",
+    "sha256": "4ab1698d343e401a6381dc339e00e620c8e641ba677c3ba8b3ce2bda50fe5c47",
+    "destination": "medchem_scout/general/workflow.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/general/__init__.py",
+    "sha256": "68887c1af08eb7b1bbbd1721deeeb0b2e306201359eeb3cee65a283779efba0a",
+    "destination": "medchem_scout/general/__init__.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/graph/state.py",
+    "sha256": "0761537383aedfc3136122f42f5eee024eb48f662b3ede665698640703b6afcb",
+    "destination": "medchem_scout/graph/state.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/graph/workflow.py",
+    "sha256": "ed3fb21add1d6079c8d8e09f8ed62d9542140a4559eb98163dfef906eb9d7fe3",
+    "destination": "medchem_scout/graph/workflow.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/graph/__init__.py",
+    "sha256": "b29e427cc4a68962b0d7c045f3b87a9bdf93eb5ed8c7dd2079224eefe9a9576e",
+    "destination": "medchem_scout/graph/__init__.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/molglue/aliases.py",
+    "sha256": "5b5a41724276cc7df8a01a28c8a7fffbb54f1629c1bb3ca0751cca96c8f1e2ee",
+    "destination": "medchem_scout/molglue/aliases.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/molglue/article_annotations.py",
+    "sha256": "7e82eff501fff044fdddd877f64e61d3e4a3eebe357d34b09188245a6d27e7e9",
+    "destination": "medchem_scout/molglue/article_annotations.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/molglue/cli.py",
+    "sha256": "836a1919fc7ac0777f65d7e70579480b8803de22d23c0f35775e35b0244141d2",
+    "destination": "medchem_scout/molglue/cli.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/molglue/compound_csv.py",
+    "sha256": "68314299448666e21492bc0bf5437a40ebd1330acb3b95951fb46600eee11a0a",
+    "destination": "medchem_scout/molglue/compound_csv.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/molglue/definitions.py",
+    "sha256": "d5d523e46c950e65b97f2fc025191ce516c1b97915abbbe2e0dac24126873e7f",
+    "destination": "medchem_scout/molglue/definitions.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/molglue/discovery.py",
+    "sha256": "0d8b703353ba4778da9cb5affe68dba72a71a85dacd11f04619ee7f0064a22da",
+    "destination": "medchem_scout/molglue/discovery.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/molglue/engine.py",
+    "sha256": "53518a590febf7a753676487a716da737cb1ddac5e8264e3d525cf85e957d5ec",
+    "destination": "medchem_scout/molglue/engine.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/molglue/jobs.py",
+    "sha256": "7d78e1bdc059284d6dece5f3e82cf63df3e0658380a794b75e202a5d3eb39e46",
+    "destination": "medchem_scout/molglue/jobs.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/molglue/models.py",
+    "sha256": "ab0025b51e9ae2df801b00144fc79f3db31b338146181e67fbdbe5159f32110e",
+    "destination": "medchem_scout/molglue/models.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/molglue/profile.py",
+    "sha256": "cd5435cf2e6f30bd847208caab4008e79387f7cfe674eb3267da32f45a265e91",
+    "destination": "medchem_scout/molglue/profile.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/molglue/rate_limit.py",
+    "sha256": "427ce1113bde15afc71628043d976e28e3f0751227d883a8b0c582ab4be21e3b",
+    "destination": "medchem_scout/molglue/rate_limit.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/molglue/review.py",
+    "sha256": "03f443d94b6991d920d5181eccc84663c83060c77805eced83b68b4c1b7c3429",
+    "destination": "medchem_scout/molglue/review.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/molglue/storage.py",
+    "sha256": "bffb564eee34ddf01e5958215a1bacf40d5c82a812fe4ea93d10b5c3de07c60c",
+    "destination": "medchem_scout/molglue/storage.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/molglue/structure_labels.py",
+    "sha256": "26a42383347c10d8da1cb6baa682ab6fce96594c390945363b5004cce51764af",
+    "destination": "medchem_scout/molglue/structure_labels.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/molglue/value_merge.py",
+    "sha256": "19e5b2a7d67ce2e9dc722b2aeb4e2df2fc67800d67deb258fd50eef15c5cc4ae",
+    "destination": "medchem_scout/molglue/value_merge.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/molglue/__init__.py",
+    "sha256": "2fda245e7aeb79a63aab4e7893022ad53908c33b24a0e8b69e92afe0a5910cac",
+    "destination": "medchem_scout/molglue/__init__.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/pipelines/activity_from_parse.py",
+    "sha256": "d5d7cf53be6621ada1b033a7dee806a5c6c9860a9e0fe3132409f59db029bf33",
+    "destination": "medchem_scout/pipelines/activity_from_parse.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/pipelines/batch.py",
+    "sha256": "fa08682c9de87888af258c274ba2f3c432880d0d6f4730af9245df32dafb17a6",
+    "destination": "medchem_scout/pipelines/batch.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/pipelines/full_from_parse.py",
+    "sha256": "29dbde685371b571d379d9d9ecf54449ff1136efe26b6933ee9354596f899798",
+    "destination": "medchem_scout/pipelines/full_from_parse.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/pipelines/resolve_structures.py",
+    "sha256": "3dff5263046c07e9c9c807401c4e305105f09eda83eb33d1db0975279fa4a8f1",
+    "destination": "medchem_scout/pipelines/resolve_structures.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/pipelines/staged_structure.py",
+    "sha256": "fe1eed5996a5859d760fc9e2445a21a5e63735e003ca19f7a6ecd626393b2159",
+    "destination": "medchem_scout/pipelines/staged_structure.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/pipelines/structure_from_pdf.py",
+    "sha256": "9bd6a7fec0fc7a3fd04268dadc3f097363e5317a2946fd3a4cb5605283b6ff81",
+    "destination": "medchem_scout/pipelines/structure_from_pdf.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/pipelines/__init__.py",
+    "sha256": "9e50f8342d49dacb5c0ab9f70cbe57142b29e7c38095ded452f06edd02469c80",
+    "destination": "medchem_scout/pipelines/__init__.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/profiles/molgluedb.yaml",
+    "sha256": "e5ee37573fe59ac6b097bdbebce68d338291a2182b3d258f4b25305ebcfb6167",
+    "destination": "medchem_scout/profiles/molgluedb.yaml"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/profiles/structure_rules.yaml",
+    "sha256": "e9aaccfb030f5bf7752b92cbf7a94689ea2f074c4838b109d63e65b22c4d61cf",
+    "destination": "medchem_scout/profiles/structure_rules.yaml"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/prompts/extraction_prompts.yaml",
+    "sha256": "2a26ed1842bcedb2a816960687920ab24d88f69dadef45cd9ef7268637b02820",
+    "destination": "medchem_scout/prompts/extraction_prompts.yaml"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/prompts/README.md",
+    "sha256": "08663930a9741771545b6aa47e2c488a4cd29555f5e9f7856ac8b271c24f473f",
+    "destination": "medchem_scout/prompts/README.md"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/services/opsin_batch.py",
+    "sha256": "7af53d7594c658e022681201883605ec258745a47a8d837c39631219da55733b",
+    "destination": "medchem_scout/services/opsin_batch.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/services/pubchem_batch.py",
+    "sha256": "199d7aaece3278b6fc9cbf39b401954426c06ef03898369326fcbd51f0b27bac",
+    "destination": "medchem_scout/services/pubchem_batch.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/services/__init__.py",
+    "sha256": "5ecad036c2972ebceaf143f62d2bb0f1b9bf5bd9e47c50fc277e9617da4a0e46",
+    "destination": "medchem_scout/services/__init__.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/vision/api.py",
+    "sha256": "cb99150cf59815f09fa0466d2a4cc6a7a2b6bd7895ea99a1070239c20437e3eb",
+    "destination": "medchem_scout/vision/api.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/vision/assets.py",
+    "sha256": "beb564b3893ed254ef6de7d7caaee0dd126dad3511720ad9804ff9e8e9063d27",
+    "destination": "medchem_scout/vision/assets.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/vision/cli.py",
+    "sha256": "a5481c422d8beccc9f11401660324924ca0c47ae47fcb2f43aa87480066c0f44",
+    "destination": "medchem_scout/vision/cli.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/vision/client.py",
+    "sha256": "d271619fd6b62df7342d69026dfeed6bcf6cbd260bd38dc90bc1ec2a8b6e2b14",
+    "destination": "medchem_scout/vision/client.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/vision/pipeline.py",
+    "sha256": "ad90c0eec2e60e8306073b89eb0f9201cee617493dd39bf49d9442268bae679d",
+    "destination": "medchem_scout/vision/pipeline.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/vision/prompts.py",
+    "sha256": "8a5c0f76090bff77cf86aa2c74ce536b78d15b5428d39fad282f910e03ce3710",
+    "destination": "medchem_scout/vision/prompts.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/vision/supplement.py",
+    "sha256": "1d6c4cacff6436e03c1e6de096583c712f656c6da62dfed0b51b27209531b59a",
+    "destination": "medchem_scout/vision/supplement.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/vision/workbench.py",
+    "sha256": "b98e32dc25d0d260da9f6025d6ceaf14f1b24355da09cac40b1de0ec2a6765a4",
+    "destination": "medchem_scout/vision/workbench.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/vision/__init__.py",
+    "sha256": "6076af1fbb0ff4aa1bcd130ac05d2717978e3528317cae6554e16d11e2ce170b",
+    "destination": "medchem_scout/vision/__init__.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/web/index.html",
+    "sha256": "a06f5185bfd1d2319d2a9d949f396e49d971dbfbd46c41abb2ae0c8b9b4ec79b",
+    "destination": "medchem_scout/web/index.html"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/web/server.py",
+    "sha256": "ce154e63271528ec0ca943a33c1da8248ab429ee696a3d82e130ab30b05bc698",
+    "destination": "medchem_scout/web/server.py"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/web/vision.js",
+    "sha256": "1c1ce77a2dd6021e4f36eb0f0ffd551c7b4b3dce96b36416f1a0459266676d9d",
+    "destination": "medchem_scout/web/vision.js"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/web/workbench.html",
+    "sha256": "3a3627e0ffb86f3a378a0eafbb5417901942bfc36e7d5a1c538e09571bdfe626",
+    "destination": "medchem_scout/web/workbench.html"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/web/workbench.js",
+    "sha256": "f12b83681248057a1d4efa9f0ce857c5943582baf9483822f2d0408575984341",
+    "destination": "medchem_scout/web/workbench.js"
+  },
+  {
+    "origin": "V2",
+    "path": "medchem_agent/web/__init__.py",
+    "sha256": "67ff09220f437b26385fce4a03d458dd5a94cd8fa84afeb3cc6cc5042ab69a6f",
+    "destination": "medchem_scout/web/__init__.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/audit_activity_structure_coverage.py",
+    "sha256": "cbec7a66f4ec9be19726e9ccafcce045bea5d4bb65aaaee1007fc0632bd5b0bf",
+    "destination": "scripts/audit_activity_structure_coverage.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/collect_requested_doi_folders.py",
+    "sha256": "99b067c56e7272453ba4258f5946d10a19e669f4dc1341fd72c7d212d651716e",
+    "destination": "scripts/collect_requested_doi_folders.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/finalize_general_campaigns.py",
+    "sha256": "3bca8630cfb29d7b313e17ffee47aaf1a977820a8e7babac0037cee2e9696583",
+    "destination": "scripts/finalize_general_campaigns.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/find_missing_dois_in_local_pdfs.py",
+    "sha256": "5a41130198dc4aadfa10b79090ba4fc913cf09742d178ff3ed933b1e0ce64339",
+    "destination": "scripts/find_missing_dois_in_local_pdfs.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/mark_smiles_name_review.py",
+    "sha256": "e909e7d53734f272fe1ff992f3e1e2a4ae0cfd8037d5360c9bb10debfbeb0d7d",
+    "destination": "scripts/mark_smiles_name_review.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/pause_archive_cleanup.py",
+    "sha256": "591d7c323163636172191c01d14e1edaa7eb6c00955d9060b2a2d41fcf35d350",
+    "destination": "scripts/pause_archive_cleanup.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/prepare_vision_0926_aliases.py",
+    "sha256": "95c0d8709f17c200ff5c489d27cec6115fc5ef887ad78d73fe3f6123d171231b",
+    "destination": "scripts/prepare_vision_0926_aliases.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/recover_general_response.py",
+    "sha256": "c7fb3976d82df6fa2f424451b4221032958f3d4f6264b095298450b32ccc0f17",
+    "destination": "scripts/recover_general_response.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/resolve_structures_from_iupac.py",
+    "sha256": "694c2125f13940651b954f317cd4b706ba94f16259cb5bda6c198e4d284801a2",
+    "destination": "scripts/resolve_structures_from_iupac.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/run_activity_from_parse.py",
+    "sha256": "4dfb7d52771070de085bbd5aca42271b40914e1fee6ec13305867810e87ed60e",
+    "destination": "scripts/run_activity_from_parse.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/run_batch_from_folder.py",
+    "sha256": "038c0eff4e39334650ae57fc6c7fbadf6abf9b83c13b052bc43d81b5db615133",
+    "destination": "scripts/run_batch_from_folder.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/run_full_from_parse.py",
+    "sha256": "456e713f027a9e39cf78b8c08630305d8f4202201d3acd7518e36d3d67088e78",
+    "destination": "scripts/run_full_from_parse.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/run_general_all_bundle.py",
+    "sha256": "1d6103a157143bc1397f43cf441afa6b2b716d50a081fb52aa55fb2b0d09cca9",
+    "destination": "scripts/run_general_all_bundle.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/run_general_batch.py",
+    "sha256": "711c31e0c6b4355eb89e20f7cd574b7f568340ad8221a330a2055f2cadb5918a",
+    "destination": "scripts/run_general_batch.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/run_general_campaign.py",
+    "sha256": "af3507c2fb9470f11e46c4ca11458f396764f3178d37bdec7ee05a17cfd56d8d",
+    "destination": "scripts/run_general_campaign.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/run_molglue.py",
+    "sha256": "ee9964cb0ec67c642fca5c5e388d1d05cb45d151011e5785697d17a6c99a391b",
+    "destination": "scripts/run_molglue.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/run_molglue_web.py",
+    "sha256": "4365954af07033c180979096983acf706febb6b4ec91c5d4ac915d5d2a729cfb",
+    "destination": "scripts/run_molglue_web.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/run_staged_structure_resolution.py",
+    "sha256": "403d9f68211d4725ab8d1ce32f9a409d5b0857e8c9b1e63c3be59150fca2268a",
+    "destination": "scripts/run_staged_structure_resolution.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/run_structure_pipeline_from_pdf.py",
+    "sha256": "60dc181854cfa047de1da9847ecbcd54971bec30b6dc3af2c11af5b710bd3561",
+    "destination": "scripts/run_structure_pipeline_from_pdf.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/run_vision_0926_batch.py",
+    "sha256": "3fea99eb87938d867bc94a1600a174f5e2203d9b2e8e852837ac8bdc055832b5",
+    "destination": "scripts/run_vision_0926_batch.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/run_vision_from_parse.py",
+    "sha256": "c839034685e459430cc79bec2c13a63c89845021dd7e44ddee947ac47ed9a918",
+    "destination": "scripts/run_vision_from_parse.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/summarize_full_0926.py",
+    "sha256": "96ba3c5ab7432043ccb3b4d8eddc8221d06b5b24031feb357fb4d44a54b4ecb6",
+    "destination": "scripts/summarize_full_0926.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/summarize_vision_0926.py",
+    "sha256": "3df371200dab320019b950c6d065a26f51c4d5dc91ebe98fdf120701861b5e66",
+    "destination": "scripts/summarize_vision_0926.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/watch_vision_0926_batch.py",
+    "sha256": "9ff50093296c19158879a44d51c104e16fb9b2330ba288b32c0490560f529b26",
+    "destination": "scripts/watch_vision_0926_batch.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/add_space_overlay.py",
+    "sha256": "62db08066b6b282d9d1e9c5e81a11262dbeb326c356c9ab50100a7ad486c3e2a",
+    "destination": "scripts/design_benchmark/add_space_overlay.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/analyze_fullkb_top15.py",
+    "sha256": "6a34303c1f6ca8cc3c5d210bf6ebfc5a00a677d93272725461da6741a967da04",
+    "destination": "scripts/design_benchmark/analyze_fullkb_top15.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/analyze_independent_reviews.py",
+    "sha256": "879c48131ac405611b70f0ca3ea330c925db45640f2489521ddd29dbbd9ffb7d",
+    "destination": "scripts/design_benchmark/analyze_independent_reviews.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/audit.py",
+    "sha256": "9e2c624e5fca8664bd8d4085d1dc40095aeb33e89990e1615d6437541fe0033b",
+    "destination": "scripts/design_benchmark/audit.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/audit_fullkb_delivery.py",
+    "sha256": "524024892f8ad29dc6cac339b391ecaea3257e2031c4075e17a183859c47cdd4",
+    "destination": "scripts/design_benchmark/audit_fullkb_delivery.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/audit_scaffold_changes.py",
+    "sha256": "36b6a8c001237f131f9dd7ed9c6db1567c323fab38c24d423cc050e2362826f8",
+    "destination": "scripts/design_benchmark/audit_scaffold_changes.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/blind_review_template.html",
+    "sha256": "0853f0fc62b7072eb7d4c18c87e02c7c08782b400199b959f27911077059f9d8",
+    "destination": "scripts/design_benchmark/blind_review_template.html"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/build_file_guide.py",
+    "sha256": "81883eb733c33d19e8431c9896ecf3448ad969485cec054d8c796a8a65eccf1d",
+    "destination": "scripts/design_benchmark/build_file_guide.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/chemical_space_template.html",
+    "sha256": "f88aaf5440711ce90d7f4fb7818e9ea4d79db05e4ef951684c5dd51242042c04",
+    "destination": "scripts/design_benchmark/chemical_space_template.html"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/cleanup_old_results.py",
+    "sha256": "fc06c93dd112e54ac730967d32ede5e9069351a1ba121b6df823ba4d856f684f",
+    "destination": "scripts/design_benchmark/cleanup_old_results.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/common.py",
+    "sha256": "a0d13ec8ed957826fc8d5aee02447b89ecbbed85454e52fbc2c02fdb249fca1c",
+    "destination": "scripts/design_benchmark/common.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/consolidated_expert_template.html",
+    "sha256": "905a11f9f4a82f07571636284489ca0e98bed4367691dbb2aa19f61846b35af7",
+    "destination": "scripts/design_benchmark/consolidated_expert_template.html"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/consolidate_project.py",
+    "sha256": "5d7774bd0cb6c67a34505423115120ac792f110c686634021ee329b7c54a37b7",
+    "destination": "scripts/design_benchmark/consolidate_project.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/direct_proposals.py",
+    "sha256": "d5936670c2e73bce8c9cb425e831cf10ab4195ff83cb2b65efd7ecb99b5a74c8",
+    "destination": "scripts/design_benchmark/direct_proposals.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/direct_review.py",
+    "sha256": "b9039951465cb14281ddae017c40baaf0815d94def8dcad81e977be3624718fe",
+    "destination": "scripts/design_benchmark/direct_review.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/evaluate_current.py",
+    "sha256": "dd1d96b23831e41ecf58aee99fcfe9f21e016ac002523a532be44e9fd4559cc4",
+    "destination": "scripts/design_benchmark/evaluate_current.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/evaluate_with_f0.py",
+    "sha256": "40544e0e272eade8e1324f2c30ea0a7365c7af85e3ed638fff18deaad79af2b8",
+    "destination": "scripts/design_benchmark/evaluate_with_f0.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/expanded_design.py",
+    "sha256": "85603dcee2687b843d938f6b59e7966a7e9cd0655e9471d1518f8898ca7a0c1f",
+    "destination": "scripts/design_benchmark/expanded_design.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/expanded_finish.py",
+    "sha256": "1aad4a8f32da043461ac5aa04288b6943d482c3b76fad264e4de9711c70750e6",
+    "destination": "scripts/design_benchmark/expanded_finish.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/finalize_f0.py",
+    "sha256": "6ab1cdf26d7054d49a3667b10b34d83f3cbfb99b6ed76807a6802b4bc2889d99",
+    "destination": "scripts/design_benchmark/finalize_f0.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/finalize_fullkb_top15.py",
+    "sha256": "aed343bea5032afcf9c17efa2e75287e096167701d935713c6d23274c775f189",
+    "destination": "scripts/design_benchmark/finalize_fullkb_top15.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/finalize_independent_reviews.py",
+    "sha256": "4b2ddc36ceb6bc4e15a5252e04f4df07d3246cec818aecd9fd2849b72227110a",
+    "destination": "scripts/design_benchmark/finalize_independent_reviews.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/finalize_project_summary.py",
+    "sha256": "e0a61a575669afa606b989097d72d9e8f11e1bb1bee4f28b6d23120eae16c262",
+    "destination": "scripts/design_benchmark/finalize_project_summary.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/finish_direct.py",
+    "sha256": "10438de9b5b9eb9e29121f1d407ea0d47bd3b0062a2746a6b296ed4a5ccfd44d",
+    "destination": "scripts/design_benchmark/finish_direct.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/finish_evaluation.py",
+    "sha256": "da53edc993eabe79efd57a356fa0a70b9646f5eb733edcc9a86c575f244e08ee",
+    "destination": "scripts/design_benchmark/finish_evaluation.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/finish_f0_evaluation.py",
+    "sha256": "8b26819968a1ffd66c4272fd5c9c089adf65b52167a258ccd6ecebf95d667531",
+    "destination": "scripts/design_benchmark/finish_f0_evaluation.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/fullkb_top15_template.html",
+    "sha256": "74ed841f31b81a39f154196e64519ec06df41f4183c2e4164276a1efc67ed364",
+    "destination": "scripts/design_benchmark/fullkb_top15_template.html"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/generate.py",
+    "sha256": "193d45f05baa4e26af3bdd414739b8294280a5692ef0e4fd0b9f579f4cffcd16",
+    "destination": "scripts/design_benchmark/generate.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/independent_review_template.html",
+    "sha256": "20d8f111fed2cf04dbc7979ef0539f8cefaeca9023ef18b35b81b4ffba02323b",
+    "destination": "scripts/design_benchmark/independent_review_template.html"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/inspect_knowledge.py",
+    "sha256": "2e9e2126be598d139e3e1480f1595bd93370dbfeb1db3b79206539ff26de08ce",
+    "destination": "scripts/design_benchmark/inspect_knowledge.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/integrate_f0.py",
+    "sha256": "5b7fa2ca046886c581d8762fdf4823a0406cb8b30c0285028a2114c7453aced8",
+    "destination": "scripts/design_benchmark/integrate_f0.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/llm_io.py",
+    "sha256": "267c5a336d365533a918c61829503614fafe4b531ff14f8d175cb2e3ad009552",
+    "destination": "scripts/design_benchmark/llm_io.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/make_fullkb_audit_samples.py",
+    "sha256": "c729b477ef2c6569c73c6441054efaff4239f12b977ae546a44b2f1365129bfe",
+    "destination": "scripts/design_benchmark/make_fullkb_audit_samples.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/neural.py",
+    "sha256": "776c9f84053b752a394e43813840f1fb296e9d577ba1cd7a7467d99cc040da59",
+    "destination": "scripts/design_benchmark/neural.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/package.py",
+    "sha256": "9fb2d246f56abb443c5cac4289c3fd568b763542a03145a3f61e167f00d16edb",
+    "destination": "scripts/design_benchmark/package.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/package_strategy_space.py",
+    "sha256": "094d3e5a3e877bb45252c7fb15d56a53f0a1ca9080f57f6be06ff6bd450b20ee",
+    "destination": "scripts/design_benchmark/package_strategy_space.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/plot_fullkb_top15.py",
+    "sha256": "cc45f48c6dc6793fa55862c3362b36a24ac2ee0be61cae303d9f1e5a66d32336",
+    "destination": "scripts/design_benchmark/plot_fullkb_top15.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/plot_selection_stability.py",
+    "sha256": "53cd1cc5e6fe99d3b29a8055daceb2fc82352a1927400e6a440a0b96885f16f1",
+    "destination": "scripts/design_benchmark/plot_selection_stability.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/prepare.py",
+    "sha256": "7984362e49b833cec2a189d38e3dee516db1e33f0c27b06258d860abfe0860a9",
+    "destination": "scripts/design_benchmark/prepare.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/prepare_f0_run.py",
+    "sha256": "0997006f16dbc402afd259f78c97b5c156cdb8d7270724a081ec83f4c774c454",
+    "destination": "scripts/design_benchmark/prepare_f0_run.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/prepare_fullkb_top15.py",
+    "sha256": "37123ab770a5713378ef52ff67703ea3e32028ea9a4fd3712b9c4c136d4fa56f",
+    "destination": "scripts/design_benchmark/prepare_fullkb_top15.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/prepare_independent_reviews.py",
+    "sha256": "4c052d8eaa2d82af4dec256081f4feb8381e6330e075dc97215b215532031c72",
+    "destination": "scripts/design_benchmark/prepare_independent_reviews.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/publish_scaffold_audit.py",
+    "sha256": "09ab1ff4564a28d41d206a80f6ba726e338baba07d690a764cdaaf7ef6df5d5e",
+    "destination": "scripts/design_benchmark/publish_scaffold_audit.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/report.py",
+    "sha256": "b8b8ec9ab6b25277c49e242148d5ab9095baa09a264f7fbe559ab326d4356595",
+    "destination": "scripts/design_benchmark/report.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/run_all.py",
+    "sha256": "4059d75fa6b44e653b0b102e53b34c11e12edc75773523013df9afde8690eb67",
+    "destination": "scripts/design_benchmark/run_all.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/run_expanded.py",
+    "sha256": "124026cf876848f7d47fe3836571b101ab254be7bcee06c95938f1e5048d28d3",
+    "destination": "scripts/design_benchmark/run_expanded.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/screen.py",
+    "sha256": "de6a4a3876f8468ea0b48b341e16a0fdd6fff955db16b1cd3287e0ea59014bbe",
+    "destination": "scripts/design_benchmark/screen.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/simplify_expert_form.py",
+    "sha256": "04daf3232dfca87accd5ff018d3569848853438540b218cacf40822810a55ad3",
+    "destination": "scripts/design_benchmark/simplify_expert_form.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/supplement_fullkb_report.py",
+    "sha256": "fe7b7a4e49a5ba8b119c8ff4c7f79a15f7640f04b9676f540c8b82f61f310e02",
+    "destination": "scripts/design_benchmark/supplement_fullkb_report.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/verify_exports.py",
+    "sha256": "c288270d6d0b31f3fdaf3233fe91ec899b5d41e89b498102ee31006abbe94e94",
+    "destination": "scripts/design_benchmark/verify_exports.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/visualize_evaluation.py",
+    "sha256": "d6efdee076a685dc08287669a02ae120d4a92bdd6146a0c8193638632778ed07",
+    "destination": "scripts/design_benchmark/visualize_evaluation.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/design_benchmark/visualize_with_f0.py",
+    "sha256": "3177cffb08979050134c08938e16604b945ac15503a412e08ca44d4b509aa667",
+    "destination": "scripts/design_benchmark/visualize_with_f0.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/silver_standard/assemble.py",
+    "sha256": "ec6a33ae8bc28054fa6118c8baa34b1f850b8f4fa2bf0dd2ae9ce82ea76bbaa9",
+    "destination": "scripts/silver_standard/assemble.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/silver_standard/audit.py",
+    "sha256": "ebcddd7b6e3539bb8ae440d8f99dde45851536f055543cb8bf61d6ab5845d4c8",
+    "destination": "scripts/silver_standard/audit.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/silver_standard/build_reviews_1.py",
+    "sha256": "19a6e743999d0306bfe6539ff658a9731081f72aaa5e3a7f0db050c4d02a7565",
+    "destination": "scripts/silver_standard/build_reviews_1.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/silver_standard/build_reviews_2.py",
+    "sha256": "35a5a2fbbe20fbc0b1705a49c17b2e29c7fd1b4e4b4a311c5b340fcf81e04b03",
+    "destination": "scripts/silver_standard/build_reviews_2.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/silver_standard/build_reviews_3.py",
+    "sha256": "3ff16b9104505f8e135e78c0e57e4f4db0af5939178e8188503f0a5168785bd0",
+    "destination": "scripts/silver_standard/build_reviews_3.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/silver_standard/local_checks.py",
+    "sha256": "a4398450dc438fa368d8a4608a2769505ee93f2bd7cfd7be8862b461bd4a98ff",
+    "destination": "scripts/silver_standard/local_checks.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/silver_standard/publish.py",
+    "sha256": "ba7ba20c4e642a078cd728de0c9d4ee3b139bf6d17bb0ac93cb554018b4c376c",
+    "destination": "scripts/silver_standard/publish.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/silver_standard/recover_mislabeled.py",
+    "sha256": "890b0a210d5359a437295e03207fecc4104ac0be8b7a87fd1a8941479859b49d",
+    "destination": "scripts/silver_standard/recover_mislabeled.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/silver_standard/reviewer.py",
+    "sha256": "f37d7bfe2f26fe73570c739556f3e38aa98b26ad14a4cb078cb735d36174bbfa",
+    "destination": "scripts/silver_standard/reviewer.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/silver_standard/review_final1.py",
+    "sha256": "2121fe06781c5462bb1f83674de34b226fb81622e4bd8065519e6ac136ea1f24",
+    "destination": "scripts/silver_standard/review_final1.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/silver_standard/review_key1_remaining.py",
+    "sha256": "a1e61772b77a15071229e8fc8ff208227fe548fdf7e72f73369171ba624c97ac",
+    "destination": "scripts/silver_standard/review_key1_remaining.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/silver_standard/root_reviews.py",
+    "sha256": "5302d8661c4940e7d89dfb6697ef9cb17674e07f64214b229c15aa9b6307ff02",
+    "destination": "scripts/silver_standard/root_reviews.py"
+  },
+  {
+    "origin": "V2",
+    "path": "scripts/silver_standard/root_reviews_more.py",
+    "sha256": "3ff94c87d6383f5309529cc3da5b3e9c360560bd7e1ebb6d9692adc20124706b",
+    "destination": "scripts/silver_standard/root_reviews_more.py"
+  },
+  {
+    "origin": "V2",
+    "path": "tests/test_agent_models_values.py",
+    "sha256": "c81fd34e87ec4fec184b640085a5e4db814e7461d75e786b96f3788862f03c70",
+    "destination": "tests/test_agent_models_values.py"
+  },
+  {
+    "origin": "V2",
+    "path": "tests/test_aliases.py",
+    "sha256": "92928d8ba5427a07bea8d646e7a4f8f97f5a515507f32893650d3875b1713667",
+    "destination": "tests/test_aliases.py"
+  },
+  {
+    "origin": "V2",
+    "path": "tests/test_compound_sources.py",
+    "sha256": "f417a88a1b0f8179ea5c96c803af6a39d412b6df8ccdf07e955603b3d652c973",
+    "destination": "tests/test_compound_sources.py"
+  },
+  {
+    "origin": "V2",
+    "path": "tests/test_csv_mapping_storage.py",
+    "sha256": "8777a4aaf203dca4bf1c5cc84deb41c85a887aa21ccc708f5796239509443457",
+    "destination": "tests/test_csv_mapping_storage.py"
+  },
+  {
+    "origin": "V2",
+    "path": "tests/test_definitions_routing.py",
+    "sha256": "25c5123431c846f610564a3b4fb71ac7b54efaae7070744148d6cda9021820bb",
+    "destination": "tests/test_definitions_routing.py"
+  },
+  {
+    "origin": "V2",
+    "path": "tests/test_filename_preflight.py",
+    "sha256": "60906014c0e99e406aab7683fda5ca7b5c9dd172464b35d8635f4d1ec98f7e70",
+    "destination": "tests/test_filename_preflight.py"
+  },
+  {
+    "origin": "V2",
+    "path": "tests/test_general.py",
+    "sha256": "4158697737ad203ab1e44ab099ab35e410b7e9660d3913999086cd5fcd6cf61f",
+    "destination": "tests/test_general.py"
+  },
+  {
+    "origin": "V2",
+    "path": "tests/test_molglue.py",
+    "sha256": "e9276d3a860487bfef4811e477b21fd4e5d1dc12e61bb0c7f128eb849c379b05",
+    "destination": "tests/test_molglue.py"
+  },
+  {
+    "origin": "V2",
+    "path": "tests/test_proxy_auto_concurrency.py",
+    "sha256": "4b929506559cea100d7f54faf2d13731ebab7c96ba49fe7afafe6d5c4eabe843",
+    "destination": "tests/test_proxy_auto_concurrency.py"
+  },
+  {
+    "origin": "V2",
+    "path": "tests/test_rate_and_folder.py",
+    "sha256": "b5d62d937239e5795a5d7d859136e7fd6e2b0fd842eee42b233cd251246cda9f",
+    "destination": "tests/test_rate_and_folder.py"
+  },
+  {
+    "origin": "V2",
+    "path": "tests/test_screen_three_class.py",
+    "sha256": "e75cadafd3939c4b79fcaf18c01da3dd687d0447cd02cb7491ef09f46565b43f",
+    "destination": "tests/test_screen_three_class.py"
+  },
+  {
+    "origin": "V2",
+    "path": "tests/test_si_routing.py",
+    "sha256": "855358f29ddac017aec3b4b0a88d02def97f8954c55d385bf4f28f519f7a0377",
+    "destination": "tests/test_si_routing.py"
+  },
+  {
+    "origin": "V2",
+    "path": "tests/test_storage_encoding.py",
+    "sha256": "b48cc8818717fa3b89373161ea98e599f16bf07b167ae9493196f8938b83ee2c",
+    "destination": "tests/test_storage_encoding.py"
+  },
+  {
+    "origin": "V2",
+    "path": "tests/test_structure_recovery.py",
+    "sha256": "b296956ca809dc9015603652b39ff3f508da25ad0f26a8e67e48bb383b5e8200",
+    "destination": "tests/test_structure_recovery.py"
+  },
+  {
+    "origin": "V2",
+    "path": "tests/test_vision.py",
+    "sha256": "702fd12769025690a8796f2a5db08df64938a5f65c897763e2203ba290bb4efe",
+    "destination": "tests/test_vision.py"
+  },
+  {
+    "origin": "V2",
+    "path": "tests/test_vision_workbench.py",
+    "sha256": "3dc6c1c91b3e11ef170ce781b273f775548d039574e2fe70592144422eecac3d",
+    "destination": "tests/test_vision_workbench.py"
+  },
+  {
+    "origin": "V2",
+    "path": "examples/opsin_test.py",
+    "sha256": "f2da12459585f33cc34261a75dd8df379e478f3b96bfafb5472910f48f8bc476",
+    "destination": "examples/opsin_test.py"
+  },
+  {
+    "origin": "V2",
+    "path": "examples/pcp_test.py",
+    "sha256": "028cd515ad655e666756c09b76b0f7156a48a10e4b97eb6addd6dcf70f9ae958",
+    "destination": "examples/pcp_test.py"
+  },
+  {
+    "origin": "V2",
+    "path": "docs/EXTRACTION_PROMPTS_EN.md",
+    "sha256": "9691c09aebf0b40c76330a5dfa3a1e774519e7486a3e2723feee7ee4630089fe",
+    "destination": "docs/EXTRACTION_PROMPTS_EN.md"
+  },
+  {
+    "origin": "V2",
+    "path": "docs/GENERAL_WORKBENCH.md",
+    "sha256": "b6d1ee20c242c6bd21fd55fd2ba8ad03180eb883f06aee612c6197d06fd9a272",
+    "destination": "docs/GENERAL_WORKBENCH.md"
+  },
+  {
+    "origin": "V2",
+    "path": "docs/MedChem_Agent_技术文档.md",
+    "sha256": "257e54ab824de10014757ad9819fa06d654dad0370caf77b2a7322a3bde53288",
+    "destination": "docs/MedChem_Scout_技术文档.md"
+  },
+  {
+    "origin": "V2",
+    "path": "docs/MOLGLUEDB_WORKBENCH.md",
+    "sha256": "5ef92ea0875563adef8037ece766db9bf72b7d9b57d3975a66f89132865f7e2a",
+    "destination": "docs/MOLGLUEDB_WORKBENCH.md"
+  },
+  {
+    "origin": "V2",
+    "path": "docs/VISION_EXTRACTION.md",
+    "sha256": "2a5d4997ccc8a417816dd3e18ab150f67717e4ece951a53930fee765cd520e67",
+    "destination": "docs/VISION_EXTRACTION.md"
+  },
+  {
+    "origin": "V2",
+    "path": "main.py",
+    "sha256": "6be2108da23a2f66dc7f9ae405e5bd09c2667f373d285cb70e2ad94956ca39f4",
+    "destination": "main.py"
+  },
+  {
+    "origin": "V2",
+    "path": "environment.yml",
+    "sha256": "7112555d9e5478766a53e5e055ab65380620e0b058a85230362ccdd3589abb8a",
+    "destination": "environment.yml"
+  },
+  {
+    "origin": "V2",
+    "path": "requirements.txt",
+    "sha256": "fff6d73142ae96ece7fe9c3d6c1644faae2d0c1456067aa097e2ebe1886a85db",
+    "destination": "requirements.txt"
+  },
+  {
+    "origin": "V2",
+    "path": "pyproject.toml",
+    "sha256": "b28456d08b053b0d656d1c17b63dc8e302cce3bfa3eec85ab88cc03c9121e1df",
+    "destination": "pyproject.toml"
+  },
+  {
+    "origin": "V2",
+    "path": "AGENT_USAGE_OPTIMIZATION_MANUAL.md",
+    "sha256": "598900817b99ccb0d1d52d3ac3701814e35131759bc0b9d5a192ea210c45ce36",
+    "destination": "AGENT_USAGE_OPTIMIZATION_MANUAL.md"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/adjudicate_activity_semantics_llm.py",
+    "sha256": "1e9ab794288d439b0835a093076b6fec5e1f1128ea0329df87edc10094922583",
+    "destination": "auxiliary_scripts/adjudicate_activity_semantics_llm.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/analyze_cp_snapshots_no_gold.py",
+    "sha256": "9d130af19ac8256913fcaa0aa783356ee8b410d00eb463dd4723ddbdf0827d7f",
+    "destination": "auxiliary_scripts/analyze_cp_snapshots_no_gold.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/apply_activity_retry_repairs.py",
+    "sha256": "3d40d0ba6098910b94c676d35cf2ac68dbac7d417ff2d312c1378863cc4ed19f",
+    "destination": "auxiliary_scripts/apply_activity_retry_repairs.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/apply_extended_activity_retry_repair.py",
+    "sha256": "14077c917a68667fe2082f6a8d783e7a79acf36782c5ca68fd381cd3825c9032",
+    "destination": "auxiliary_scripts/apply_extended_activity_retry_repair.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/assemble_per_article_scores_60.py",
+    "sha256": "d87b88e721c22559999a5ad8d88b6e7cf9cb9e5cd38421cec47986f5ee768632",
+    "destination": "auxiliary_scripts/assemble_per_article_scores_60.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/audit_benchmark_release.py",
+    "sha256": "05d78569315d41efaeb1e8c38771150e981f66dc5557fe3afd81718de7626186",
+    "destination": "auxiliary_scripts/audit_benchmark_release.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/audit_biominer_precision_scope.py",
+    "sha256": "672568cae6d57ec130b37a0d3c0ae3803a7c31df9518bf404299d6093c1fce8a",
+    "destination": "auxiliary_scripts/audit_biominer_precision_scope.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/audit_chemical_evidence_release.py",
+    "sha256": "3ba2f083ca1254abe9910c0fab7f97661c2d9d965002e2dcc40c02dbb5f9f369",
+    "destination": "auxiliary_scripts/audit_chemical_evidence_release.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/audit_scope_estimate.py",
+    "sha256": "dce6622a1ac44c94590b153fbdb456ee95e74864e22397485b0af09f2bdc8092",
+    "destination": "auxiliary_scripts/audit_scope_estimate.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/backfill_recruiting_protein.py",
+    "sha256": "1cec1329be3d6d0bfc7097a4689d57a316f4ee23d5703f3e883a3d5565d7b1e9",
+    "destination": "auxiliary_scripts/backfill_recruiting_protein.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/batch_validation_summary.py",
+    "sha256": "8a5fd6ded988b6a33759644dafa12dad24487300238bd0f6a18e978874ea6dae",
+    "destination": "auxiliary_scripts/batch_validation_summary.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/build_additional_figures_v6.py",
+    "sha256": "d37f41ec5886314b6a30419dcbf5f3bb2cc246ff504f2c421243a2f14acefa01",
+    "destination": "auxiliary_scripts/build_additional_figures_v6.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/build_benchmark_v2_20260905.py",
+    "sha256": "aa203f5552746b768a81ea7146452e062211e856e8c53eaca9b4537940d8c756",
+    "destination": "auxiliary_scripts/build_benchmark_v2_20260905.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/build_corrected_structure_gold_20260907.py",
+    "sha256": "1e9e5587c7923a28550bd4a4c9049fc77b55e556de97add3dc1fb9eaaa84ac64",
+    "destination": "auxiliary_scripts/build_corrected_structure_gold_20260907.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/build_gold_test_size.py",
+    "sha256": "4e6b3c08888496fd2a7117bf768a443893d4ae742cc557540e82229622141302",
+    "destination": "auxiliary_scripts/build_gold_test_size.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/build_gspt1_locked_core.py",
+    "sha256": "1d388180331efc2f714f51cb02f9dfb4204d3564463599766dea062376777516",
+    "destination": "auxiliary_scripts/build_gspt1_locked_core.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/build_gspt1_network.py",
+    "sha256": "dcf4de752e2f90486ab1a21bc50cb2302ff97f222863b097153092e2f3c61853",
+    "destination": "auxiliary_scripts/build_gspt1_network.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/build_gspt1_sar.py",
+    "sha256": "0fac4b2836034324ecacb52d975f57ed9b59cb8605a6c8ca60cb105b69deefab",
+    "destination": "auxiliary_scripts/build_gspt1_sar.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/build_gspt1_seed_designs.py",
+    "sha256": "7e4e12cafbb54e7bdf0f3bff17036526f0051fd90cb9f1dfb8414b75a5b5d7ad",
+    "destination": "auxiliary_scripts/build_gspt1_seed_designs.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/build_latest_figures.py",
+    "sha256": "b14c944a752508e91fcb4149c1d9731afa69274f41550f061da1e6bc4bb633e3",
+    "destination": "auxiliary_scripts/build_latest_figures.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/build_manuscript_figure_panels.py",
+    "sha256": "2860264afe8b7d837cbf307a2bb97d79faf813f85760971c624b1fd4e62eb569",
+    "destination": "auxiliary_scripts/build_manuscript_figure_panels.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/build_six_model_activity_summary.py",
+    "sha256": "ddc8c157483f1a468f0b5d2cd58f0deed2dbd58407449ec9f98bb07781012d52",
+    "destination": "auxiliary_scripts/build_six_model_activity_summary.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/build_v4f_glm_release_20260912.py",
+    "sha256": "9d5bca0c8f38e9bf0034056a7bc42a0812ea2be0ef7574f822ec1c42d5c11c20",
+    "destination": "auxiliary_scripts/build_v4f_glm_release_20260912.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/check_gspt1_merged_report.py",
+    "sha256": "ed0fee1ee800df4095a5393039f0ee2ed804496dabd4fad1e9a844a45246608a",
+    "destination": "auxiliary_scripts/check_gspt1_merged_report.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/check_gspt1_sar_report.py",
+    "sha256": "6aacb10a4bb2b219a33cfc318e00b1511ca230507dc359e398d37b5cfdd28b37",
+    "destination": "auxiliary_scripts/check_gspt1_sar_report.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/check_gspt1_seed_designs.py",
+    "sha256": "11573dacf02f5f047b75063ce83e2471989ebd5c87ae5fa5667bd6d843bd97c4",
+    "destination": "auxiliary_scripts/check_gspt1_seed_designs.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/cleanup_superseded_figures_20260917.ps1",
+    "sha256": "b13586848d07efeeba72d062acefa18b7ecbdf539338e17660b6ebfca63f1e18",
+    "destination": "auxiliary_scripts/cleanup_superseded_figures_20260917.ps1"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/compare_biominer_active_structures.py",
+    "sha256": "cadc0cb2227150f98c413c7e8374edc92989f3166a61b4ff9ea35a2021e866dd",
+    "destination": "auxiliary_scripts/compare_biominer_active_structures.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/count_pagescope_pages.py",
+    "sha256": "8dee8d1d9882563f1925ee98ad6ee19dbcd98613222b89b7af21ea2bc58d4b0f",
+    "destination": "auxiliary_scripts/count_pagescope_pages.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/curate_reference_contexts_v5.py",
+    "sha256": "9f4f761a8c892323f160d41020b16b064c11c1f3cf96fa06b680720b4345d603",
+    "destination": "auxiliary_scripts/curate_reference_contexts_v5.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/debug_iupac_from_parse.py",
+    "sha256": "e3121707d09f264b0de2e330c9a8d155f4724f00dc7c5756ed7ec312c3afeb80",
+    "destination": "auxiliary_scripts/debug_iupac_from_parse.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/deduplicate_smiles_gold_within_paper.py",
+    "sha256": "b186fc331b31f7d0914b1e88a650cf347ac8f229ab4bd1fac6f17af0ffcaffca",
+    "destination": "auxiliary_scripts/deduplicate_smiles_gold_within_paper.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/document_v6_release.py",
+    "sha256": "9e8cd6e3f3a7fd38df7f5ba8cd1e882e55bd1e0f869ca403a825577c70264870",
+    "destination": "auxiliary_scripts/document_v6_release.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/estimate_dispatch_tokens.py",
+    "sha256": "2007bf9cbb88fafbece3b293257359fc0fd399f1c29a8f30839d3378b96045d4",
+    "destination": "auxiliary_scripts/estimate_dispatch_tokens.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/estimate_pagescope_ablation.py",
+    "sha256": "3ed4c9287797b3d14dd149e8618b963e218d25666c9f2442da37fe81e157a3e7",
+    "destination": "auxiliary_scripts/estimate_pagescope_ablation.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/evaluate_activity_gold.py",
+    "sha256": "7c9e125f4439403e29221733e6a48d457b4a278f706135627a883eeb5abb00a3",
+    "destination": "auxiliary_scripts/evaluate_activity_gold.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/evaluate_benchmark_release.py",
+    "sha256": "6dfc5251a96690d9c9b796254f2910ab7f6e270c11a63a2296f7ee14bc743acc",
+    "destination": "auxiliary_scripts/evaluate_benchmark_release.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/evaluate_cp_smiles_gold.py",
+    "sha256": "41f33fd438ca4c3f90188517731695e019a59ba391e764cdc2158213ba329798",
+    "destination": "auxiliary_scripts/evaluate_cp_smiles_gold.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/evaluate_joint_structure_activity.py",
+    "sha256": "33afc3bbd5da02a5363e266b7b08b54094e59d330c10e6431bf8bcae9934f091",
+    "destination": "auxiliary_scripts/evaluate_joint_structure_activity.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/export_activity_review_prompt_docs.py",
+    "sha256": "f45e5f8c491542674046a69a2ba69f8538c6195de331e027c3b99f1c9fabb903",
+    "destination": "auxiliary_scripts/export_activity_review_prompt_docs.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/export_compounds_csv.py",
+    "sha256": "584a92479d5654543936c519e9cfd2bbc8e3875120936992f0eacdb43f333a56",
+    "destination": "auxiliary_scripts/export_compounds_csv.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/export_merged_summary.py",
+    "sha256": "068bd73fc97408750af76cebc4cdaaf02861d0df9a27ed5ca8110deda65b17ee",
+    "destination": "auxiliary_scripts/export_merged_summary.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/finalize_activity_v4.py",
+    "sha256": "a241bea908aa7cddc2001830c4e619fe13f409890001edfc14bff95709ef5da5",
+    "destination": "auxiliary_scripts/finalize_activity_v4.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/finalize_activity_v6.py",
+    "sha256": "8718ccf9d094873df1701f7d98461e4e85e25db1ef4771762f6ad689ed889d0b",
+    "destination": "auxiliary_scripts/finalize_activity_v6.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/finalize_gold_20260906.py",
+    "sha256": "b71ca5eae712370d6e2af97f31776f2d4c2d8b8a9f4642e3c73e0b55face267b",
+    "destination": "auxiliary_scripts/finalize_gold_20260906.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/finalize_joint_v5.py",
+    "sha256": "be429556097a28ac899d0db1de32f210f0dad98377fd6b6fa28d04df2f334582",
+    "destination": "auxiliary_scripts/finalize_joint_v5.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/fix_csv_smiles.py",
+    "sha256": "0d476f0d2316ebe75494c32ac24a249ec47694e786d8aeee12ca2d396ed6c1b6",
+    "destination": "auxiliary_scripts/fix_csv_smiles.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/gspt1_sar_designs.py",
+    "sha256": "7a9b12c5d95f4b59dfe563bea966dc55709f893a2b1f020dddcb202619663f07",
+    "destination": "auxiliary_scripts/gspt1_sar_designs.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/gspt1_sar_display.py",
+    "sha256": "6e2d4efcb5569b79ac427e87753ffdac2d48b69e051444bb3ddb82a0d6e0ca69",
+    "destination": "auxiliary_scripts/gspt1_sar_display.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/gspt1_sar_scaffolds.py",
+    "sha256": "569f21d5dd5954ee1ee4343727a44495ff658b77f911eedc40d24f2392356b45",
+    "destination": "auxiliary_scripts/gspt1_sar_scaffolds.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/make_architecture_figures.py",
+    "sha256": "3f24d9be1091f1ca844cd8866bc8819780dec7ef0d8824a762639517339dbd61",
+    "destination": "auxiliary_scripts/make_architecture_figures.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/merge_activity_semantic_reviews.py",
+    "sha256": "9e76fc58436987f529bb2a6d34765f51740fe2cc1a4f0d09107872a0d2c60d2b",
+    "destination": "auxiliary_scripts/merge_activity_semantic_reviews.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/merge_annotated_compounds_20260906.py",
+    "sha256": "7d73734a49d09373329b0d37978b0542791ca20f40d4659373bf5a0f086c47ab",
+    "destination": "auxiliary_scripts/merge_annotated_compounds_20260906.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/merge_gspt1_design_reports.py",
+    "sha256": "3ff263fba3db6387ededb03dd4cc698764b354932eb6bccd85ffff759767cb25",
+    "destination": "auxiliary_scripts/merge_gspt1_design_reports.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/organize_final_benchmark_package_20260907.py",
+    "sha256": "c72f77c2debd747bdfb8186df4d9a89d9ad5a04ba6fa4f8146f3a987f664f9d1",
+    "destination": "auxiliary_scripts/organize_final_benchmark_package_20260907.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/package_activity_ablation_article_results.py",
+    "sha256": "2d7616f8a4393a9afcffbba58808772cb155e8ea5ad17a02f9f6ce6a3f5c889d",
+    "destination": "auxiliary_scripts/package_activity_ablation_article_results.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/package_activity_evaluation.py",
+    "sha256": "46c83c01dc0e69ac43cf4a205f732e9633f89b8862e77c37cc7f72a63980a06f",
+    "destination": "auxiliary_scripts/package_activity_evaluation.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/package_benchmark_release.py",
+    "sha256": "9a45cbafd0699ff95010070ad2ebcc885172568a4c95d61822063a1322e535a7",
+    "destination": "auxiliary_scripts/package_benchmark_release.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/package_joint_structure_activity.py",
+    "sha256": "c2dd3c1869694e9805fdf0a9091a77b9979e9b87d9687e75a45cf1374b2a1bf8",
+    "destination": "auxiliary_scripts/package_joint_structure_activity.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/plot_activity_ablation.py",
+    "sha256": "ee169a900fbd6fcfaf491252625bdccddd9da9e19579c6a62f8da717b7ea9ac5",
+    "destination": "auxiliary_scripts/plot_activity_ablation.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/plot_benchmark_release.py",
+    "sha256": "64e66638825139d7b8b0fe95087a8500968bf7d1ac7044cd8883d04c2d758ec8",
+    "destination": "auxiliary_scripts/plot_benchmark_release.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/plot_cp_gold_evaluation.py",
+    "sha256": "747347f27ef0594a6b551930941987b2061bcd7a780e8a5e563cf7959ff87167",
+    "destination": "auxiliary_scripts/plot_cp_gold_evaluation.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/plot_cp_no_gold_figures.py",
+    "sha256": "1b1065eac68d991e2dbabc0456d994240b2a4ed8a4af36b2a62c0cab41dd83e5",
+    "destination": "auxiliary_scripts/plot_cp_no_gold_figures.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/plot_extended_model_activity_ablation.py",
+    "sha256": "9c77c63a701e9acf326b129b4befe42c2fee99ad2953d83b9efd2d41c1c04c09",
+    "destination": "auxiliary_scripts/plot_extended_model_activity_ablation.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/plot_gold_count_distribution.py",
+    "sha256": "6077425a9aa5e68210708dca393c14209f4dd871a2851061c5644a1f6f59e73a",
+    "destination": "auxiliary_scripts/plot_gold_count_distribution.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/prepare_activity_ablation_evaluation.py",
+    "sha256": "164800cb25a9b2846df52b705cabf4c68866da6f4e32bdf0afc930a8c7f8d4a6",
+    "destination": "auxiliary_scripts/prepare_activity_ablation_evaluation.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/prepare_activity_control_evaluation.py",
+    "sha256": "b0e9db1ea76140142a22a436cc2c807027ff4c9debc9f894a029b67cc6602dfd",
+    "destination": "auxiliary_scripts/prepare_activity_control_evaluation.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/prepare_benchmark_gold_clarification.py",
+    "sha256": "525c20d58aa80ff29660749843a2a358acc2c3499dfd3f50419c462790c38505",
+    "destination": "auxiliary_scripts/prepare_benchmark_gold_clarification.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/prepare_open_world_gold.py",
+    "sha256": "41626544046fbb0beead472e8d2109db45c20041ae466ac1ebec47a8f8934f9d",
+    "destination": "auxiliary_scripts/prepare_open_world_gold.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/rebuild_structure_panels_v4.py",
+    "sha256": "01d0d85ca52cf4a424c376614d2caacdd0f9e5bea83c7e80a4b42360ea6606c3",
+    "destination": "auxiliary_scripts/rebuild_structure_panels_v4.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/recompute_activity_verification_summary.py",
+    "sha256": "94b6b2cd616b9a2f6202458a5933111cee9244e065fd3366f3396bbc07a87932",
+    "destination": "auxiliary_scripts/recompute_activity_verification_summary.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/reconcile_gold_20260917.py",
+    "sha256": "7330890a6f4a3b5b8a5a89ef3e855b52292121e78ebab5bdf1d42d8a66b37f85",
+    "destination": "auxiliary_scripts/reconcile_gold_20260917.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/regen_cp_a.py",
+    "sha256": "4ea997ee692ac3efb5b8af5d29536eb1d079cb695131afa0e361e2e5339cb95e",
+    "destination": "auxiliary_scripts/regen_cp_a.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/report_dispatch_tokens.py",
+    "sha256": "3e9462a6e0c08bbd8bb87f66dfee41eddda0978f7163b0fde33152de6f8eabb3",
+    "destination": "auxiliary_scripts/report_dispatch_tokens.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/report_glm_pagescope_run.py",
+    "sha256": "b4a3be07d60ba178450601ecd691ff518a6131299d6c457450791b4002b1d1e3",
+    "destination": "auxiliary_scripts/report_glm_pagescope_run.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/report_pagescope_evaluation.py",
+    "sha256": "58c3a69330ef9f6875e61e569b2ca219891e071a4514fdf0b45cbdf3aff9e4ad",
+    "destination": "auxiliary_scripts/report_pagescope_evaluation.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/rescore_gold_20260917.py",
+    "sha256": "78d89870aa9959f2cff3bb6b50fa5779e80b6405bd094118493afeb65db0742a",
+    "destination": "auxiliary_scripts/rescore_gold_20260917.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/rescore_structure_joint_20260917.py",
+    "sha256": "74b4dd4a8088bdb455d4b659f29cd44a079e4e8ff886ef1c9f38fb0ca796e5b6",
+    "destination": "auxiliary_scripts/rescore_structure_joint_20260917.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/review_changed_activity_v4.py",
+    "sha256": "4794740c0e36cbe14005011a4b68258269d29780dcd868da9fcc7d4e308fee6e",
+    "destination": "auxiliary_scripts/review_changed_activity_v4.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/revise_manuscript_v4f_glm_20260912.py",
+    "sha256": "f15d49f5a0bb2dc1d486ddf6826a00c0d1da83d2e1704fb1e273ba5f71ac6beb",
+    "destination": "auxiliary_scripts/revise_manuscript_v4f_glm_20260912.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/run_activity_ablation_from_parse.py",
+    "sha256": "0e7a66b1a1af2cb622cb544e568e5175942176a454c8e5396cc7d5c410311338",
+    "destination": "auxiliary_scripts/run_activity_ablation_from_parse.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/run_cross_model_activity_ablation.py",
+    "sha256": "ae4a42dde934dfae27ba51c6d4393e32dde55a8fbba957ee8e0d40a21fb60bb2",
+    "destination": "auxiliary_scripts/run_cross_model_activity_ablation.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/run_extended_model_activity_ablation.py",
+    "sha256": "47e528114ff0ed9e37547dfe294ac9817b7e4c52cd8142e9615b33c2b0228b4a",
+    "destination": "auxiliary_scripts/run_extended_model_activity_ablation.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/run_glm_pagescope_ablation.py",
+    "sha256": "dc05587a33a2531c00ad1533ffe0b7d860692b0bf9f93cc39247f63967393c5e",
+    "destination": "auxiliary_scripts/run_glm_pagescope_ablation.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/score_pagescope_activity.py",
+    "sha256": "53a694893323d18f7b0101a7ea33972330bf5fa77e7a096ada164419bf0e8c23",
+    "destination": "auxiliary_scripts/score_pagescope_activity.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/summarize_activity_ablation_metrics.py",
+    "sha256": "179b2283ca5efbc9886a2d69e302b2917a76b4cbb471334087346dc39191081f",
+    "destination": "auxiliary_scripts/summarize_activity_ablation_metrics.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/summarize_cross_model_activity_metrics.py",
+    "sha256": "1cb9b63d7be036049d3f0c9e647ff12e089a9280809093afb8767c1c9b79d007",
+    "destination": "auxiliary_scripts/summarize_cross_model_activity_metrics.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/summarize_cross_model_activity_runs.py",
+    "sha256": "45f405942a58d74b61e04e00d67505fd7420aab59cff49f8a489f5cfea646f49",
+    "destination": "auxiliary_scripts/summarize_cross_model_activity_runs.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/summarize_extended_model_activity_metrics.py",
+    "sha256": "f52c5d49ea13f2a877b1eb731469b464ed0caf76d168815de40d1b3db21759ea",
+    "destination": "auxiliary_scripts/summarize_extended_model_activity_metrics.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/summarize_extended_model_activity_runs.py",
+    "sha256": "358927215bfe09f0679074a72ac6eb3beb789a0a4f55ab09a15166ec9cc491e5",
+    "destination": "auxiliary_scripts/summarize_extended_model_activity_runs.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/summarize_four_model_activity_ablation.py",
+    "sha256": "bec0a3b0a5cf664d73e8cc425d90800dec740c92badbf16de00ee12a8355139f",
+    "destination": "auxiliary_scripts/summarize_four_model_activity_ablation.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/test_opsin_iupac_repair.py",
+    "sha256": "f73522d0d2ce6e896403c835412be877e479fc1d283374805215be30696b32b4",
+    "destination": "auxiliary_scripts/test_opsin_iupac_repair.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/validate_latest_package.py",
+    "sha256": "b5517327b42b1e6ce90c062c2448807772036e9aba02bf8f9c80eca533cfca81",
+    "destination": "auxiliary_scripts/validate_latest_package.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/verify_activity_offline.py",
+    "sha256": "f861df488cbffe9ed30bbff7f4be7d6eb6e4ca998f938d0fb260bc9522a18ca1",
+    "destination": "auxiliary_scripts/verify_activity_offline.py"
+  },
+  {
+    "origin": "original",
+    "path": "auxiliary_scripts/verify_pagescope_actual_requests.py",
+    "sha256": "c9369e763bbd158d9515cfa28aa22bbe2b64c1ca2efb533c111cde30c9c1a907",
+    "destination": "auxiliary_scripts/verify_pagescope_actual_requests.py"
+  },
+  {
+    "origin": "original",
+    "path": "tests/conftest.py",
+    "sha256": "516691408bb2c3653ae68e84c701a17f5e6e1a1774b67488fac01624cd4e106e",
+    "destination": "tests/conftest.py"
+  },
+  {
+    "origin": "original",
+    "path": "tests/test_activity_extractor_agent.py",
+    "sha256": "ced03c3aff8893ced462c10f935389ac69723bdc5145b21067a99b416a03107e",
+    "destination": "tests/test_activity_extractor_agent.py"
+  },
+  {
+    "origin": "original",
+    "path": "tests/test_activity_gold_evaluation.py",
+    "sha256": "9d8b2505e1e232081447bf724965f51214aea89e7978244f75b18c996ee65362",
+    "destination": "tests/test_activity_gold_evaluation.py"
+  },
+  {
+    "origin": "original",
+    "path": "tests/test_benchmark_release.py",
+    "sha256": "b99ef533468cd1cc373adb233513b8182462714f65f2ad478cc0b5a9fd6cff59",
+    "destination": "tests/test_benchmark_release.py"
+  },
+  {
+    "origin": "original",
+    "path": "tests/test_iupac_extractor_agent.py",
+    "sha256": "53ae432af5b5ed364448d8b39553613af5c986a412362af732473c2a9c88bd19",
+    "destination": "tests/test_iupac_extractor_agent.py"
+  },
+  {
+    "origin": "original",
+    "path": "tests/test_joint_structure_activity.py",
+    "sha256": "cbe198d48f52983deaa05b3109b21544284425dd30e05f50b7da545a811d91af",
+    "destination": "tests/test_joint_structure_activity.py"
+  },
+  {
+    "origin": "original",
+    "path": "tests/test_llm_api_modes.py",
+    "sha256": "042d28377efccccc35f987d62de7f2648f68d226b1b3b14ab52f3f101c56ac95",
+    "destination": "tests/test_llm_api_modes.py"
+  },
+  {
+    "origin": "original",
+    "path": "tests/test_mass_utils.py",
+    "sha256": "643f2598890ac29b5f25d6d0c1ad797ae970a52a6a69bfed10a1c51d8b71c0b9",
+    "destination": "tests/test_mass_utils.py"
+  },
+  {
+    "origin": "original",
+    "path": "tests/test_verification_binding.py",
+    "sha256": "000f62e6fa2febfe2fe3163f4edbbcb10de6e133cb5b99ed194bde465789e5d8",
+    "destination": "tests/test_verification_binding.py"
+  },
+  {
+    "origin": "original",
+    "path": "tests/test_verify_activity_offline.py",
+    "sha256": "9a815b753fd341c62ee8a58a438818485591a02a6280c52453789e8678a88fd8",
+    "destination": "tests/test_verify_activity_offline.py"
+  },
+  {
+    "origin": "embedded-validation",
+    "path": "medchem_agent/core/measurement_evidence.py",
+    "sha256": "9516e33e3af9f98262e8967ff5f5ead66457ba0e5683f661334192c47a90c177",
+    "destination": "medchem_scout/core/measurement_evidence.py"
+  },
+  {
+    "origin": "embedded-validation",
+    "path": "medchem_agent/core/evidence.py",
+    "sha256": "49ef0d25293e3c870bcc0ab47f76f50fe8651506f8196c7467be702e509bc08a",
+    "destination": "medchem_scout/core/evidence.py"
+  },
+  {
+    "origin": "embedded-validation",
+    "path": "medchem_agent/general/workflow.py",
+    "sha256": "2651e8c109bddb62a1ea9d5f3491fae8cc94919fbc88b368fb9d218304644260",
+    "destination": "medchem_scout/general/workflow.py"
+  }
+]

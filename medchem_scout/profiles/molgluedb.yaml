@@ -1,0 +1,78 @@
+profile_id: molgluedb_degrader
+version: 2
+scope: '提取原创分子胶降解剂研究中的化合物及其对照；所有机制注释须有原文证据。'
+identity_instruction: '提取明确的文献内化合物编号、名称、IUPAC与原文SMILES。有明确编号时，label和Name只填编号，例如系统命名后标注(11a)，应填Name=11a；完整系统命名单独填IUPAC，不将其拼入Name。无编号时才使用明确名称。保留原文立体化学，不凭记忆生成结构或补充构型；SI编号必须与正文明确对应。'
+chunk_chars: 14000
+fields:
+  logP_exp:
+    enabled: true
+    instruction: '仅提取实测 logP。calculated logP、cLogP、XlogP 不属于实验值；保留方法与条件。'
+  logD_exp:
+    enabled: true
+    instruction: '仅提取实测 logD，保留 pH、方法和条件；排除预测值。'
+  logS_exp:
+    enabled: true
+    instruction: '仅提取实测 logS，保留单位口径、方法、pH和温度，排除预测值。'
+  KineticSolubility:
+    enabled: true
+    instruction: '仅提取明确为动力学溶解度的实验描述，保留溶剂、pH、温度、单位；分类不明不猜测。'
+  ThermodynamicSolubility:
+    enabled: true
+    instruction: '仅提取明确为热力学或平衡溶解度的实验描述，保留条件；分类不明不猜测。'
+  RecruitingProtein_Affinity:
+    enabled: true
+    instruction: '提取当前化合物与募集蛋白的结合实验描述。区分 IC50、Kd、Ki，不相互替换，保留实验方法。'
+  IsActive:
+    enabled: true
+    instruction: '仅在本文明确的实验语境中报告有效/无效时填写1/0。无报告留空；不把未提及当作0，不把细胞毒性单独当作胶作用证据。'
+  ModeOfAction:
+    enabled: true
+    instruction: '仅有明确支持时填写 covalent 或 non-covalent；没有共价证据不等于非共价。不得根据反应基团推断。'
+  PrimaryTarget:
+    enabled: true
+    instruction: '提取主要作用/被降解靶点名称，区分直接结合蛋白、募集蛋白与被降解底物；没有明确主次不猜测。'
+  PrimaryTargetDegInfo:
+    enabled: true
+    instruction: '提取主要靶点的降解实验描述，尽量保留原文措辞、数值、单位、不等号、误差、细胞、浓度和时间。70% degradation at 100 nM 可直接保留，不改称 Dmax，不推断 DC50，不用增殖 IC50 替代。多实验分别保留。'
+  DegronType:
+    enabled: true
+    instruction: '仅提取作者明确报告的 degron 类型或结构；未提及留空，不把所有CRBN底物都称为G-loop。'
+  SecondaryTarget:
+    enabled: true
+    instruction: '提取明确的其他靶点名称，包括次级靶点及选择性实验中的靶点，不臆测主次。'
+  SecondaryTargetDegInfo:
+    enabled: true
+    instruction: '按靶点名称逐项保留降解/选择性实验描述，保留条件和数值，必须明确描述对应哪个靶点。'
+  RecruitingProtein:
+    enabled: true
+    instruction: '提取明确参与该化合物诱导相互作用的募集蛋白，保留作者命名；不要一律称为E3。'
+  RecruitingProtein_UniProtID:
+    enabled: true
+    instruction: '仅提取本文明确给出的UniProt accession及其对应蛋白；不凭记忆生成，不跨物种替换。'
+  AntiCellProliferation:
+    enabled: true
+    instruction: '仅提取细胞增殖/存活实验描述，保留细胞、指标、数值、单位、时间。蛋白降解或Kyn等功能实验不能直接当作增殖实验。'
+  TernaryEC50:
+    enabled: true
+    instruction: '提取三元复合物形成实验描述，保留方法、EC50及条件；只有实验名称也可以保留，但不补造数值，不用降解DC50替代。'
+  PK:
+    enabled: true
+    instruction: '提取体内药代实验，保留物种、剂量、给药途径、时间和参数原文；每组实验独立描述。'
+  ADMET_profile:
+    enabled: true
+    instruction: '提取ADMET实验描述，保留物种/体系和条件。区分实测与预测，避免把实验条件本身当作测量结果。'
+  SafetyPharmacology:
+    enabled: true
+    instruction: '提取安全性/毒理实验描述及结果，保留 not determined 等状态，不把未检测当作阴性。'
+  InVivoPD:
+    enabled: true
+    instruction: '提取体内药效/药效动力学实验，保留模型、剂量、途径、时间和观察结果，不混同PK。'
+  PDB:
+    enabled: true
+    instruction: '仅提取文献明确报告、与该化合物相关的PDB编号。'
+  glueCodeInPDB:
+    enabled: true
+    instruction: '仅提取明确的PDB编号与配体代码对应关系，例如 3OGL:7JA，不推断。'
+  CryoEM:
+    enabled: true
+    instruction: '提取明确相关的EMDB accession，例如 EMD-41779，保留对应关系。'
