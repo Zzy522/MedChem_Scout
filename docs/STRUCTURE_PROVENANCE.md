@@ -1,19 +1,19 @@
-# 结构来源与冲突协议
+# Structure provenance and conflicts
 
-| 字段 | 内容 |
+| Field | Meaning |
 |---|---|
-| `smiles` | 最终可使用结构；CSV 冲突或无效时暂留空 |
-| `smiles_status` | extracted / cross_source_agreement / csv_only_unverified / conflict / invalid_csv / missing |
-| `smiles_before_csv` | CSV 校核前原版流程选出的结构 |
-| `verification` | 当前校核状态，冲突时为 Review-Required |
-| `verification_before_csv` | 原状态、方法与 mass_check 完整快照 |
-| `structure_candidates` | 每个来源的原/规范 SMILES、file、row/page、IUPAC 与 validation |
-| `smiles_by_source` | 按来源分别列出的全部 SMILES，方便横向比较 |
-| `structure_resolution_history` | 原多来源仲裁记录，包含候选校核、最终选择、可靠性和 review reason |
-| `review_flags` | csv_structure_conflict、invalid_csv_smiles、csv_only_unverified 等 |
+| smiles | Final usable structure; empty for unresolved CSV conflicts/invalid input |
+| smiles_status | extracted / cross_source_agreement / csv_only_unverified / conflict / invalid_csv / missing |
+| smiles_before_csv | Original pipeline selection before CSV comparison |
+| verification | Current status; Review-Required on conflict |
+| verification_before_csv | Full original status/method/mass_check snapshot |
+| structure_candidates | Original/canonical SMILES by source, file, row/page, IUPAC and validation |
+| smiles_by_source | All source-specific SMILES side by side |
+| structure_resolution_history | Original multi-source arbitration, candidate checks, selection, reliability and review reason |
+| review_flags | Including csv_structure_conflict, invalid_csv_smiles and csv_only_unverified |
 
-比较使用 RDKit 的 canonical isomeric SMILES，保留立体化学，不把盐、互变异构体或不同立体异构体自动视为等价。标识符区分大小写；规范化后的别名若匹配多个化合物，进入歧义复核。CSV 重复行和多文件来源全部保留。
+Compare RDKit canonical isomeric SMILES while preserving stereo, salts and tautomers. Identifiers remain case-sensitive; normalized aliases matching multiple compounds require review. Retain duplicate CSV rows and multiple files as provenance.
 
-CSV 与原选定结构一致时保留原验证结果并标记跨来源一致，不凭来源本身提升到最高置信度。只有 CSV 的结构可保留，但必须标为未独立佐证。冲突不删除已绑定的活性，补全阶段也不得消除已有冲突证据。
+Agreement preserves original verification and records cross-source agreement; CSV origin alone does not promote confidence. CSV-only structures remain uncorroborated. Conflicts do not delete bound activity and later backfill must not erase conflict evidence.
 
-`structure_sources.csv` 是长表，每个候选占一行。`compounds.csv` 同时列出最终值、CSV 前值、来源映射和原/当前校核。完整阶段细节以 JSON 为准。人工采纳时应新增独立审阅记录；当前前端不直接修改源候选。
+structure_sources.csv is one row per candidate. compounds.csv includes final/prior values, source maps and original/current checks; JSON holds complete stage detail. Store manual adoption in a separate review record. The frontend does not directly rewrite source candidates.

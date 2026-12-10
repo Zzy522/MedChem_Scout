@@ -31,9 +31,9 @@ Oversized or malformed property responses can be split into smaller input nodes.
 
 The interface has three execution modes:
 
-- **仅正文 OCR**: creates complete main-text parses and a `parse_manifest.json` index without LLM extraction.
-- **仅用已有解析提取**: requires valid cached parses. Missing or damaged parses are reported; this mode never submits a replacement OCR request.
-- **解析＋完整提取（优先复用）**: reuses valid parses and obtains missing main-text parses as needed.
+- **Main-text OCR only**: creates complete main-text parses and a `parse_manifest.json` index without LLM extraction.
+- **Extract from existing parses only**: requires valid cached parses. Missing or damaged parses are reported; this mode never submits a replacement OCR request.
+- **Parse and extract, reusing valid caches**: reuses valid parses and obtains missing main-text parses as needed.
 
 The cache is content-addressed under `cache/ocr/<digest>/parsed_document.json`. `cache_manifest.json` validates source and parsed content. `parse_manifest.json` links article groups, original main files and parse files with SHA-256 hashes. Importing a manifest verifies both files before reuse. The manifest is an index, not a self-contained copy: referenced local files must remain accessible.
 
@@ -62,7 +62,7 @@ The web interface supports pause, resume with edited properties and individual-a
 
 PDF text is read using PyMuPDF; DOCX paragraphs and tables are read in document order. Full extracted SI text is cached locally before selection. Default selection uses chemical-name fragments and adjacent context, followed by a separate identifier search for research compounds whose names remain unresolved. Several windows from the same page are verified against the full original text block, avoiding accidental loss of evidence from another window.
 
-`si_selection.json` records selected source blocks, additional identifier windows and unresolved labels. `si_status.json` records full/selected character counts and text coverage. **Text coverage is not measured name recall.** Unusual naming, layout corruption, or names split across blocks can still be missed. The **完整文本复查** option submits all readable SI text in chunks; it costs more tokens and still cannot recover text contained only in images. No SI OCR, image recognition, inferred IUPAC or generated SMILES is used.
+`si_selection.json` records selected source blocks, additional identifier windows and unresolved labels. `si_status.json` records full/selected character counts and text coverage. **Text coverage is not measured name recall.** Unusual naming, layout corruption, or names split across blocks can still be missed. The **Full-text recheck** option submits all readable SI text in chunks; it costs more tokens and still cannot recover text contained only in images. No SI OCR, image recognition, inferred IUPAC or generated SMILES is used.
 
 OPSIN success establishes that a name is parseable, not that it has been assigned to the correct compound. Assignment still requires source evidence; unresolved or conflicting cases remain in the review queue. SI local text is used only for names, not activity or SAR extraction. Activity properties may use the main text and relevant accompanying data tables.
 

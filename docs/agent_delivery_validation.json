@@ -1,0 +1,26 @@
+{
+  "delivery_revision": "agent.1",
+  "date": "2026-12-10",
+  "regression": {
+    "passed": 250,
+    "skipped": 1
+  },
+  "scientific_accuracy_tested": false,
+  "paid_api_calls": 0,
+  "english_operational_markdown": true,
+  "local_markdown_links": "verified",
+  "fixture_scope": "Engineering examples only; no real literature or model-scoring benchmark",
+  "history_backup": "Local pre-delivery repository archives and historical-data ZIP with SHA256 manifest and CRC verification",
+  "core_python_yaml_files": 95,
+  "core_python_yaml_sha256_unchanged": true,
+  "subtests_passed": 15,
+  "environment_note": "241 tests passed in the restricted sandbox;9 local HTTP/hard-link tests passed after running with the necessary local OS permissions. One historical private-export fixture is absent.",
+  "clean_archive_checks": {
+    "integrity": "passed for two standalone archives and combined archive",
+    "project_local_install": "passed;5 adjacent skills;idempotent;different existing content rejected",
+    "isolated_python_entrypoints": "passed",
+    "standalone_selftest": "passed",
+    "combined_scout_conflict_quarantine": "passed for classic and custom exports;raw snapshots byte-identical",
+    "api_authentication_tested": false
+  }
+}

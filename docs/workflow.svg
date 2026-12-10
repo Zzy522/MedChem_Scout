@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="260" viewBox="0 0 1120 260" role="img">
+<title>MedChem-Scout: literature to an auditable library</title>
+<rect width="1120" height="260" rx="16" fill="#f2f6fb"/>
+<text x="30" y="40" font-family="Arial,sans-serif" font-size="24" fill="#142a48">MedChem-Scout: literature to an auditable library</text>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#315a84"/></marker></defs>
+<rect x="30" y="70" width="325" height="60" rx="10" fill="white" stroke="#315a84"/>
+<text x="192.5" y="105" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" fill="#142a48">Papers, SI and tables</text>
+<path d="M355 100 H390" fill="none" stroke="#315a84" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="395" y="70" width="325" height="60" rx="10" fill="white" stroke="#315a84"/>
+<text x="557.5" y="105" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" fill="#142a48">Classic or custom fields</text>
+<path d="M720 100 H755" fill="none" stroke="#315a84" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="760" y="70" width="325" height="60" rx="10" fill="white" stroke="#315a84"/>
+<text x="922.5" y="105" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" fill="#142a48">Multi-source structures</text>
+<rect x="30" y="165" width="325" height="60" rx="10" fill="white" stroke="#315a84"/>
+<text x="192.5" y="200" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" fill="#142a48">Evidence and binding</text>
+<path d="M355 195 H390" fill="none" stroke="#315a84" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="395" y="165" width="325" height="60" rx="10" fill="white" stroke="#315a84"/>
+<text x="557.5" y="200" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" fill="#142a48">Conflict and quality checks</text>
+<path d="M720 195 H755" fill="none" stroke="#315a84" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="760" y="165" width="325" height="60" rx="10" fill="white" stroke="#315a84"/>
+<text x="922.5" y="200" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" fill="#142a48">Full knowledge.json</text>
+<path d="M1085 100 H1100 V145 H15 V195 H25" fill="none" stroke="#315a84" stroke-width="2" marker-end="url(#arrow)"/>
+</svg>

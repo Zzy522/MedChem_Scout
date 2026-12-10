@@ -1,5 +1,9 @@
 # MedChem Scout
 
+**Agent delivery0.1.1-agent.1.** Begin with [START_HERE](START_HERE.md) for a portable package, [Agent entry](AGENTS.md) for a host Agent, or the frontend setup below.
+
+![Extraction workflow](docs/workflow.svg)
+
 Extract compound structures, activity and evidence from literature. Classic extraction and custom fields share the complete multi-source structure pipeline. CSV conflicts remain reviewable and never silently replace earlier structures.
 
 ## Install and start
@@ -40,7 +44,7 @@ Exports include `knowledge.xlsx/json/sqlite`, compound / activity / evidence / r
 
 ## Use the library for molecular design
 
-Give **`knowledge.json` plus your design requirements** to an Agent with [DrugMasterSkills](https://github.com/Zzy522/DrugMasterSkills) (0.3.4, integration revision `scout.1` or later). The Agent handles field classification, curation, validation and project setup. You do not need to write JSON mappings or manually select a small evidence subset.
+Give **`knowledge.json` plus your design requirements** to an Agent with [DrugMasterSkills](https://github.com/Zzy522/DrugMasterSkills) (0.3.4, delivery revision `agent.1` (or integration revision `scout.1`)). The Agent handles field classification, curation, validation and project setup. You do not need to write JSON mappings or manually select a small evidence subset.
 
 ```mermaid
 flowchart LR
@@ -72,3 +76,21 @@ Include the target/readout, desired improvements, constraints and budget in your
 Credentials live only under the local run root's `.private/` directory. Git and release packages exclude credentials, original literature, user runs, JARs and model weights. Checkpoints bind inputs, code, models and prompts. Resume historical runs using their original code, or create new runs after code / input changes; reusable OCR caches remain available.
 
 Run `python -m pip install pytest`, then `python -m pytest tests -q`. Some tests require local HTTP sockets. Java / OPSIN and optional DECIMER dependencies are configured separately.
+
+## Independent Agent delivery
+
+The ZIP includes source, English user/Agent guides, a local Skill, configuration examples, a thin JSON CLI and a SHA256 manifest. It does not include an autonomous LLM process: your host Agent provides file/command access and reasoning. Read [operations](skills/medchem-scout/references/operations.md) for API/MinerU configuration, progress, pause/resume, traces and exports.
+
+```text
+python agent_tools/scout_agent.py doctor
+python agent_tools/selftest.py --output runs/offline-check
+python agent_tools/package.py install --project /absolute/project
+python agent_tools/package.py build --output /absolute/MedChem-Scout-agent.zip
+python agent_tools/package.py combine --scout /absolute/MedChem-Scout-agent.zip --skills /absolute/DrugMasterSkills-agent.zip --output /absolute/MedChem-Workflow-agent.zip
+```
+
+The installed Skill records this package path; keep it available. Use one coordinator per run root. The adapter lives outside the core and uses its original Manager/worker/exports; it adds no extraction, scoring or binding algorithm. See [delivery validation](docs/AGENT_DELIVERY.md). Historical algorithms, data and releases remain backed up. English operational text and display labels coexist with untouched source-language scientific quotations and functional multilingual matching rules.
+
+## Release downloads
+
+The repository is private; sign in with an account that has access. Download the [independent Agent package](https://github.com/Zzy522/MedChem_Scout/releases/download/v0.1.1-agent.1/MedChem-Scout-0.1.1-agent.1.zip) or the [combined workflow package](https://github.com/Zzy522/MedChem_Scout/releases/download/v0.1.1-agent.1/MedChem-Workflow-agent.1.zip), unzip, and read START_HERE.md. The [release page](https://github.com/Zzy522/MedChem_Scout/releases/tag/v0.1.1-agent.1) includes SHA256 sidecars.

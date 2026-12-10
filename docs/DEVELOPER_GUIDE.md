@@ -45,3 +45,7 @@ python scripts/build_scout_release.py
 Java / OPSIN and optional DECIMER models are not bundled. The structure OCR UI toggle and request field were removed; the optional original implementation is preserved and disabled by default. MinerU document OCR and its separate credential input remain supported.
 
 Tests cover CSV conflicts, stereochemistry, provenance, confidence, worker processes, both exports and resume, credential exclusion and shared concurrency. Historical benchmark artifacts retain their original scientific statistics. Update documentation, validation and versions for changes; exclude runs, secrets, original papers, JARs and model weights from Git. Release manifests record every packaged file hash.
+
+## Agent delivery adapter
+
+Read [technical architecture](TECHNICAL_ARCHITECTURE.md) and [Agent operations](../skills/medchem-scout/references/operations.md). agent_tools/scout_agent.py invokes the existing Manager; it contains no chemistry extraction logic. Keep core Python/YAML bytes unchanged for wrapper-only revisions. Build/verify/install/combine with agent_tools/package.py, and run agent_tools/selftest.py against a new output directory. The release includes both Mermaid and a static SVG workflow.

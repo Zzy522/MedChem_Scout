@@ -1,0 +1,45 @@
+{
+  "workflow": "custom",
+  "input": "papers",
+  "template": "inhibitor",
+  "parser": "local",
+  "api": {
+    "base_url": "https://example.invalid/v1",
+    "model": "REPLACE_WITH_YOUR_MODEL",
+    "mode": "chat_completions",
+    "timeout": 120,
+    "bypass_proxy": true
+  },
+  "workers": 2,
+  "llm_workers": 3,
+  "table_boost": true,
+  "pubchem": true,
+  "java_path": "java",
+  "opsin_jar": "third_party/opsin.jar",
+  "profile": {
+    "name": "custom-activity",
+    "fields": [
+      {
+        "name": "CellularResponse",
+        "instruction": "Extract explicitly reported target functional response with exact value, unit, concentration, assay, treatment time and source quotation. Preserve negative results. Do not infer potency from one dose.",
+        "type": "measurement",
+        "scope": "compound",
+        "sources": [
+          "main",
+          "activity_csv"
+        ],
+        "enabled": true
+      },
+      {
+        "name": "SAR",
+        "instruction": "Extract authors' explicit structure-activity comparisons with the actual compound links and verbatim supporting evidence. Distinguish article context.",
+        "type": "text",
+        "scope": "auto",
+        "sources": [
+          "main"
+        ],
+        "enabled": true
+      }
+    ]
+  }
+}

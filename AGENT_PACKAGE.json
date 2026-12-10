@@ -1,0 +1,30 @@
+{
+  "schema": "medchem-agent-delivery/1",
+  "name": "MedChem-Scout",
+  "version": "0.1.1-agent.1",
+  "runtime_version": "0.1.1",
+  "locator_required": true,
+  "skills": [
+    "skills/medchem-scout"
+  ],
+  "include": [
+    "AGENT_PACKAGE.json",
+    "README.md",
+    "START_HERE.md",
+    "AGENTS.md",
+    "AGENT_USAGE_OPTIMIZATION_MANUAL.md",
+    "agent_tools",
+    "skills/medchem-scout",
+    "docs",
+    "examples",
+    "medchem_scout",
+    "scripts",
+    "main.py",
+    "requirements.txt",
+    "pyproject.toml",
+    "MANIFEST.in",
+    "environment.yml",
+    ".env.example",
+    "start-local.ps1"
+  ]
+}

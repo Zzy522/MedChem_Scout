@@ -1,0 +1,19 @@
+{
+  "workflow": "classic",
+  "input": "papers",
+  "template": "inhibitor",
+  "parser": "local",
+  "api": {
+    "base_url": "https://example.invalid/v1",
+    "model": "REPLACE_WITH_YOUR_MODEL",
+    "mode": "chat_completions",
+    "timeout": 120,
+    "bypass_proxy": true
+  },
+  "workers": 2,
+  "llm_workers": 3,
+  "table_boost": true,
+  "pubchem": true,
+  "java_path": "java",
+  "opsin_jar": "third_party/opsin.jar"
+}
