@@ -1,23 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="260" viewBox="0 0 1120 260" role="img">
-<title>MedChem-Scout: literature to an auditable library</title>
-<rect width="1120" height="260" rx="16" fill="#f2f6fb"/>
-<text x="30" y="40" font-family="Arial,sans-serif" font-size="24" fill="#142a48">MedChem-Scout: literature to an auditable library</text>
-<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#315a84"/></marker></defs>
-<rect x="30" y="70" width="325" height="60" rx="10" fill="white" stroke="#315a84"/>
-<text x="192.5" y="105" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" fill="#142a48">Papers, SI and tables</text>
-<path d="M355 100 H390" fill="none" stroke="#315a84" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="395" y="70" width="325" height="60" rx="10" fill="white" stroke="#315a84"/>
-<text x="557.5" y="105" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" fill="#142a48">Classic or custom fields</text>
-<path d="M720 100 H755" fill="none" stroke="#315a84" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="760" y="70" width="325" height="60" rx="10" fill="white" stroke="#315a84"/>
-<text x="922.5" y="105" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" fill="#142a48">Multi-source structures</text>
-<rect x="30" y="165" width="325" height="60" rx="10" fill="white" stroke="#315a84"/>
-<text x="192.5" y="200" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" fill="#142a48">Evidence and binding</text>
-<path d="M355 195 H390" fill="none" stroke="#315a84" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="395" y="165" width="325" height="60" rx="10" fill="white" stroke="#315a84"/>
-<text x="557.5" y="200" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" fill="#142a48">Conflict and quality checks</text>
-<path d="M720 195 H755" fill="none" stroke="#315a84" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="760" y="165" width="325" height="60" rx="10" fill="white" stroke="#315a84"/>
-<text x="922.5" y="200" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" fill="#142a48">Full knowledge.json</text>
-<path d="M1085 100 H1100 V145 H15 V195 H25" fill="none" stroke="#315a84" stroke-width="2" marker-end="url(#arrow)"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1110" viewBox="0 0 1200 1110" role="img" aria-labelledby="title description">
+<title id="title">MedChem Scout | Literature extraction workflow</title>
+<desc id="description">Classic and custom modes preserve the same original structure and activity pipeline.</desc>
+<rect width="1200" height="1110" rx="16" fill="#f5f8fc"/>
+<defs><marker id="flow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9Z" fill="#45617f"/></marker><marker id="evidence" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9Z" fill="#28775c"/></marker></defs>
+<path d="M600 181 V215" fill="none" stroke="#45617f" stroke-width="2" marker-end="url(#flow)"/>
+<path d="M600 311 V345" fill="none" stroke="#45617f" stroke-width="2" marker-end="url(#flow)"/>
+<path d="M600 421 V445 H310 V470" fill="none" stroke="#45617f" stroke-width="2" marker-end="url(#flow)"/>
+<path d="M600 421 V445 H890 V470" fill="none" stroke="#45617f" stroke-width="2" marker-end="url(#flow)"/>
+<path d="M310 569 V590 H500 V615" fill="none" stroke="#45617f" stroke-width="2" marker-end="url(#flow)"/>
+<path d="M890 569 V590 H700 V615" fill="none" stroke="#45617f" stroke-width="2" marker-end="url(#flow)"/>
+<path d="M460 713 V735 H310 V755" fill="none" stroke="#45617f" stroke-width="2" marker-end="url(#flow)"/>
+<path d="M740 713 V735 H890 V755" fill="none" stroke="#45617f" stroke-width="2" marker-end="url(#flow)"/>
+<path d="M310 831 V853 H500 V875" fill="none" stroke="#45617f" stroke-width="2" marker-end="url(#flow)"/>
+<path d="M890 831 V853 H700 V875" fill="none" stroke="#45617f" stroke-width="2" marker-end="url(#flow)"/>
+<path d="M600 951 V995" fill="none" stroke="#45617f" stroke-width="2" marker-end="url(#flow)"/>
+<text x="40" y="44" font-family="Arial, sans-serif" font-size="28" fill="#132f50" text-anchor="start" font-weight="600">MedChem Scout | Literature extraction workflow</text>
+<text x="40" y="75" font-family="Arial, sans-serif" font-size="17" fill="#4c6077" text-anchor="start">Classic and custom modes preserve the same original structure and activity pipeline.</text>
+<rect x="300" y="105" width="600" height="76" rx="12" fill="#ffffff" stroke="#a8b8cc" stroke-width="1.5"/>
+<text x="600.0" y="134" font-family="Arial, sans-serif" font-size="20" fill="#1b3551" text-anchor="middle" font-weight="600">Main papers + supporting information + tables</text>
+<text x="600.0" y="159" font-family="Arial, sans-serif" font-size="17" fill="#1b3551" text-anchor="middle">PDF / DOCX / text, with optional CSV or Excel data</text>
+<rect x="300" y="215" width="600" height="96" rx="12" fill="#ffffff" stroke="#a8b8cc" stroke-width="1.5"/>
+<text x="600.0" y="244" font-family="Arial, sans-serif" font-size="20" fill="#1b3551" text-anchor="middle" font-weight="600">Configure the task and inspect inputs</text>
+<text x="600.0" y="269" font-family="Arial, sans-serif" font-size="17" fill="#1b3551" text-anchor="middle">Classic or custom fields; model API and MinerU settings</text>
+<text x="600.0" y="292" font-family="Arial, sans-serif" font-size="17" fill="#1b3551" text-anchor="middle">Article / LLM concurrency; table enhancement; file roles and hashes</text>
+<rect x="300" y="345" width="600" height="76" rx="12" fill="#ffffff" stroke="#a8b8cc" stroke-width="1.5"/>
+<text x="600.0" y="374" font-family="Arial, sans-serif" font-size="20" fill="#1b3551" text-anchor="middle" font-weight="600">Prepare source text</text>
+<text x="600.0" y="399" font-family="Arial, sans-serif" font-size="17" fill="#1b3551" text-anchor="middle">Main text: local / MinerU / cached parse; SI: local text only</text>
+<rect x="40" y="470" width="540" height="99" rx="12" fill="#ecf3ff" stroke="#7297c1" stroke-width="1.5"/>
+<text x="310.0" y="499" font-family="Arial, sans-serif" font-size="20" fill="#1b3551" text-anchor="middle" font-weight="600">Original multi-source structure extraction</text>
+<text x="310.0" y="524" font-family="Arial, sans-serif" font-size="17" fill="#1b3551" text-anchor="middle">IUPAC, PubChem, OPSIN, repair and arbitration</text>
+<text x="310.0" y="547" font-family="Arial, sans-serif" font-size="17" fill="#1b3551" text-anchor="middle">Stereochemistry, formula / mass checks and confidence</text>
+<rect x="620" y="470" width="540" height="99" rx="12" fill="#ecf3ff" stroke="#7297c1" stroke-width="1.5"/>
+<text x="890.0" y="499" font-family="Arial, sans-serif" font-size="20" fill="#1b3551" text-anchor="middle" font-weight="600">Original activity extraction</text>
+<text x="890.0" y="524" font-family="Arial, sans-serif" font-size="17" fill="#1b3551" text-anchor="middle">Reported endpoints, values, units and assay context</text>
+<text x="890.0" y="547" font-family="Arial, sans-serif" font-size="17" fill="#1b3551" text-anchor="middle">Optional table enhancement and row checks</text>
+<rect x="300" y="615" width="600" height="98" rx="12" fill="#ecf3ff" stroke="#7297c1" stroke-width="1.5"/>
+<text x="600.0" y="644" font-family="Arial, sans-serif" font-size="20" fill="#1b3551" text-anchor="middle" font-weight="600">Structure-activity binding + source comparison</text>
+<text x="600.0" y="669" font-family="Arial, sans-serif" font-size="17" fill="#1b3551" text-anchor="middle">Preserve every source SMILES and original verification</text>
+<text x="600.0" y="692" font-family="Arial, sans-serif" font-size="17" fill="#1b3551" text-anchor="middle">CSV disagreement stays flagged; unresolved final SMILES stays empty</text>
+<rect x="40" y="755" width="540" height="76" rx="12" fill="#ffffff" stroke="#a8b8cc" stroke-width="1.5"/>
+<text x="310.0" y="784" font-family="Arial, sans-serif" font-size="20" fill="#1b3551" text-anchor="middle" font-weight="600">Classic output adaptation</text>
+<text x="310.0" y="809" font-family="Arial, sans-serif" font-size="17" fill="#1b3551" text-anchor="middle">Retain original activity records and source quotations</text>
+<rect x="620" y="755" width="540" height="76" rx="12" fill="#ffffff" stroke="#a8b8cc" stroke-width="1.5"/>
+<text x="890.0" y="784" font-family="Arial, sans-serif" font-size="20" fill="#1b3551" text-anchor="middle" font-weight="600">Custom-field extension</text>
+<text x="890.0" y="809" font-family="Arial, sans-serif" font-size="17" fill="#1b3551" text-anchor="middle">Add enabled fields and SAR through user-defined prompts</text>
+<rect x="300" y="875" width="600" height="76" rx="12" fill="#e8f5ee" stroke="#59967d" stroke-width="1.5"/>
+<text x="600.0" y="904" font-family="Arial, sans-serif" font-size="20" fill="#1b3551" text-anchor="middle" font-weight="600">Evidence and binding checks</text>
+<text x="600.0" y="929" font-family="Arial, sans-serif" font-size="17" fill="#1b3551" text-anchor="middle">Quotes, values, units, scope, compound links and review flags</text>
+<rect x="300" y="995" width="600" height="76" rx="12" fill="#e8f5ee" stroke="#59967d" stroke-width="1.5"/>
+<text x="600.0" y="1024" font-family="Arial, sans-serif" font-size="20" fill="#1b3551" text-anchor="middle" font-weight="600">Full auditable export</text>
+<text x="600.0" y="1049" font-family="Arial, sans-serif" font-size="17" fill="#1b3551" text-anchor="middle">knowledge.json / CSV / SQLite / XLSX + review queue</text>
+<text x="40" y="925" font-family="Arial, sans-serif" font-size="18" fill="#1b3551" text-anchor="start" font-weight="600">Across all stages</text>
+<text x="40" y="951" font-family="Arial, sans-serif" font-size="17" fill="#1b3551" text-anchor="start">Progress and full traces</text>
+<text x="40" y="976" font-family="Arial, sans-serif" font-size="17" fill="#1b3551" text-anchor="start">Checkpoints and pause/resume</text>
+<text x="940" y="925" font-family="Arial, sans-serif" font-size="18" fill="#1b3551" text-anchor="start" font-weight="600">Optional next step</text>
+<text x="940" y="951" font-family="Arial, sans-serif" font-size="17" fill="#1b3551" text-anchor="start">DrugMasterSkills intake:</text>
+<text x="940" y="976" font-family="Arial, sans-serif" font-size="17" fill="#1b3551" text-anchor="start">curate before design</text>
+<text x="600" y="1097" font-family="Arial, sans-serif" font-size="16" fill="#4c6077" text-anchor="middle">Missing / conflicting records remain auditable; a full export is not automatically an accepted design library.</text>
 </svg>

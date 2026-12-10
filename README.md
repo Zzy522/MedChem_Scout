@@ -1,10 +1,43 @@
 # MedChem Scout
 
-**Agent delivery0.1.1-agent.1.** Begin with [START_HERE](START_HERE.md) for a portable package, [Agent entry](AGENTS.md) for a host Agent, or the frontend setup below.
-
-![Extraction workflow](docs/workflow.svg)
+**Agent delivery 0.1.1-agent.1.** Begin with [START_HERE](START_HERE.md) for a portable package, [Agent entry](AGENTS.md) for a host Agent, or the frontend setup below.
 
 Extract compound structures, activity and evidence from literature. Classic extraction and custom fields share the complete multi-source structure pipeline. CSV conflicts remain reviewable and never silently replace earlier structures.
+
+## Scout extraction workflow
+
+Scout independently turns literature into an auditable structure-activity library. Classic and custom-field modes both run the original multi-source structure and activity pipeline. Custom mode then adds the enabled fields, including SAR when configured.
+
+![Scout extraction workflow: inputs, shared structure/activity pipeline, custom fields, evidence checks and complete exports](docs/workflow.svg)
+
+<details>
+<summary>Editable Mermaid workflow</summary>
+
+```mermaid
+flowchart TD
+    INPUT["Main papers + SI + CSV or Excel tables"] --> SETUP["Choose classic or custom fields; configure APIs, MinerU and concurrency"]
+    SETUP --> PARSE["Check file roles and hashes; parse main text; read SI text locally"]
+    PARSE --> STRUCT["Shared original structure pipeline: IUPAC, PubChem, OPSIN, repair and verification"]
+    PARSE --> ACTIVITY["Original activity extraction; optional enhanced table checks"]
+    STRUCT --> BIND["Structure-activity binding and cross-source SMILES comparison"]
+    ACTIVITY --> BIND
+    BIND --> CLASSIC["Classic: retain original activity records"]
+    BIND --> CUSTOM["Custom: extract enabled fields and SAR with user-defined prompts"]
+    CLASSIC --> CHECK["Check quotations, values, units, scope and compound links"]
+    CUSTOM --> CHECK
+    CHECK --> EXPORT["Full auditable library: knowledge.json, CSV, SQLite and XLSX"]
+    CHECK --> REVIEW["Review queue: missing evidence, ambiguous links and structure conflicts"]
+    REVIEW -. "Retained in the export; not silently discarded" .-> EXPORT
+    EXPORT -. "Optional downstream use" .-> SKILLS["DrugMasterSkills: curate and validate before design"]
+    classDef core fill:#edf4ff,stroke:#315a84,color:#172f50
+    classDef evidence fill:#e7f5ee,stroke:#26745a,color:#174734
+    class STRUCT,ACTIVITY,BIND core
+    class CHECK,EXPORT,REVIEW evidence
+```
+
+</details>
+
+Checkpoints, progress, pause/resume and developer traces span the workflow. Preserve every source SMILES, confidence and review flag; unresolved conflicts leave final SMILES empty. The export includes the review queue, so a full Scout export is not automatically a curated design library. DrugMasterSkills is an optional downstream consumer and applies its own admission checks.
 
 ## Install and start
 
