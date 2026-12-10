@@ -11,7 +11,7 @@ ASSET_DIR_NAMES = ("paddle_assets", "images", "imgs")
 
 
 def _dedupe(items: list[str]) -> list[str]:
-    """保持插入顺序的字符串列表去重。"""
+    """Deduplicate strings while retaining insertion order."""
     seen: set[str] = set()
     out: list[str] = []
     for item in items:
@@ -23,7 +23,7 @@ def _dedupe(items: list[str]) -> list[str]:
 
 
 def _copy_tree_files(src: Path, dst: Path) -> int:
-    """递归复制目录下所有文件到目标目录，返回复制文件数。"""
+    """Copy all files recursively to the destination and return the file count."""
     copied = 0
     if not src.exists() or not src.is_dir():
         return copied
@@ -39,11 +39,7 @@ def _copy_tree_files(src: Path, dst: Path) -> int:
 
 
 def sync_parse_assets(source_run_dir: Path, target_run_dir: Path) -> dict[str, Any]:
-    """同步解析产物的资源文件（paddle_assets/images/imgs）。
-
-    将 source_run_dir 下的资源子目录复制到 target_run_dir，
-    返回诊断信息字典。
-    """
+    """Copy parsing assets, including paddle_assets/images/imgs, from source_run_dir to target_run_dir and return diagnostics."""
     diagnostics: dict[str, Any] = {
         "source_run_dir": str(source_run_dir),
         "target_run_dir": str(target_run_dir),

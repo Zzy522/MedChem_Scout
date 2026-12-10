@@ -36,11 +36,8 @@ def _norm_key(value: Any) -> str:
 
 
 def _norm_key_fuzzy(value: Any) -> str:
-    """像 _norm_key，但尝试修复 PDF 字体编码产物（'e' → '-' 在数字组之间）。
-
-    仅在 ENABLE_PDF_CMAP_FIX=true 时生效。
-    每组数字限制 1-3 位，避免误改合法标识符。
-    """
+    """Like _norm_key, with optional PDF font-encoding repair of e to hyphen between numeric groups.
+Requires ENABLE_PDF_CMAP_FIX=true. Limit each numeric group to 1-3 digits to avoid changing valid identifiers."""
     text = _norm_key(value)
     if not text:
         return text
@@ -50,8 +47,8 @@ def _norm_key_fuzzy(value: Any) -> str:
             return text
     except Exception:
         return text
-    # 模式: 数字(可选字母) + e + 数字(可选字母)，如 "4e15" → "4-15", "12ae7" → "12a-7"
-    # 每组最多 3 位数字，避免误改更长的科学计数法或合法 ID
+    # Pattern: digits with optional letters, e, then digits with optional letters; e.g. 4e15 -> 4-15 and 12ae7 -> 12a-7.
+    # Limit each numeric group to three digits to avoid changing longer scientific notation or valid IDs.
     m = re.match(r'^(\d{1,3}[a-z]?)e(\d{1,3}[a-z]?)$', text)
     if m:
         return f"{m.group(1)}-{m.group(2)}"
@@ -253,7 +250,7 @@ def merge_rows(
             matched_key = _clean(act.get("compound_name"))
             stats["name_match"] += 1
         else:
-            # ── Fallback: 修复 PDF 字体编码产物（"4e15" → "4-15"）后重试匹配 ──
+            # Fallback: repair PDF font-encoding artifacts such as 4e15 -> 4-15, then retry matching.
             matched_fuzzy = False
             if cid_key:
                 cid_fuzzy = _norm_key_fuzzy(act.get("compound_id"))

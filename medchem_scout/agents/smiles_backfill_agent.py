@@ -26,7 +26,7 @@ class SmilesBackfillAgent:
     No retries, no recursion, no feedback loops.
     """
 
-    # 占位符识别：将 "NA", "N/A", "PENDING" 等视为空 SMILES
+    # Treat placeholders such as NA, N/A and PENDING as empty SMILES.
     _SMILES_PLACEHOLDERS: frozenset[str] = frozenset({"NA", "N/A", "NONE", "NULL", "PENDING", "TBD"})
 
     def __init__(
@@ -87,8 +87,8 @@ class SmilesBackfillAgent:
             iupac_pgs = set(cand.get("iupac_pages", []))
 
             if is_iupac:
-                # Type A: 来自 IUPAC 通路 → 强制进入 Strategy A，在 IUPAC 页码回溯
-                # 判断属于 main 还是 SI：检查 iupac_pages 与 si_set 的交集
+                # Type A comes from the IUPAC route: force Strategy A and revisit its IUPAC pages.
+                # Determine main versus SI by intersecting iupac_pages with si_set.
                 if iupac_pgs & si_set and not (iupac_pgs & main_set):
                     cand["source"] = "si"
                     strategy_a_si.append(cand)
@@ -96,15 +96,15 @@ class SmilesBackfillAgent:
                     cand["source"] = "main"
                     strategy_a_main.append(cand)
             elif page is not None and page in main_set:
-                # Type B: 仅 activity 中出现，activity_page 在 main IUPAC 范围内
+                # Type B occurs only in activity records, with activity_page inside the main IUPAC range.
                 cand["source"] = "main"
                 strategy_a_main.append(cand)
             elif page is not None and page in si_set:
-                # Type B: 仅 activity 中出现，activity_page 在 SI IUPAC 范围内
+                # Type B occurs only in activity records, with activity_page inside the SI IUPAC range.
                 cand["source"] = "si"
                 strategy_a_si.append(cand)
             else:
-                # Type B: 不在任何 IUPAC 范围内 → Strategy B/C
+                # Type B outside every IUPAC range uses Strategy B/C.
                 strategy_bc.append(cand)
 
         # ── Step 3a: Strategy A — main text targeted IUPAC ──
@@ -138,9 +138,9 @@ class SmilesBackfillAgent:
                     {"strategy": "A_si", "error": str(exc)}
                 )
 
-        # ── Step 3c: Strategy A 失败回落 → 追加到 Strategy B/C ──
-        # 策略 A 中 IUPAC 定向提取失败的候选（如仅有关键化合物名而文本中无 IUPAC 的情况），
-        # 应回落至策略 B/C 通过 PubChem 按名称查找 SMILES。
+        # Step 3c: append Strategy A failures to Strategy B/C.
+        # Candidates whose targeted IUPAC extraction failed, such as named leads without an IUPAC name in the text,
+        # fall back to Strategy B/C for PubChem name-to-SMILES lookup.
         _unbackfilled_in_a: list[dict[str, Any]] = []
         for cand in strategy_a_main + strategy_a_si:
             idx = cand.get("compound_index")
@@ -266,7 +266,7 @@ class SmilesBackfillAgent:
             iupac_pgs = set(cand.get("iupac_pages", []))
 
             if is_iupac and iupac_pgs:
-                # Type A: 来自 IUPAC 通路 → 以 IUPAC 来源页码 ±1 为锚点搜索
+                # Type A from the IUPAC route searches within +/-1 page of the IUPAC source page.
                 search_pages = set()
                 for p in iupac_pgs:
                     for dp in range(-1, 2):
@@ -277,15 +277,15 @@ class SmilesBackfillAgent:
                     cand["search_min"] = min(search_pages)
                     cand["search_max"] = max(search_pages)
                 else:
-                    # 兜底：IUPAC 来源页码不在当前 page_range 中，搜索全部 IUPAC 页面
+                    # If the IUPAC source page lies outside page_range, search all IUPAC pages.
                     cand["search_min"] = min(page_range)
                     cand["search_max"] = max(page_range)
             elif page is not None:
-                # Type B: 仅 activity 中出现 → 以 activity 页码 ±1 为锚点（原逻辑）
+                # Type B found only in activities searches within +/-1 page of activity_page, as before.
                 cand["search_min"] = max(min(page_range), page - 1)
                 cand["search_max"] = min(max(page_range), page + 1)
             else:
-                # 无 activity_page → 搜索全部 IUPAC 页面
+                # Without activity_page, search all IUPAC pages.
                 cand["search_min"] = min(page_range)
                 cand["search_max"] = max(page_range)
 

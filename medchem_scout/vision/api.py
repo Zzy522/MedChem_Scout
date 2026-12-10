@@ -50,39 +50,39 @@ def save_override(manager, body):
         root = manager.run_path(body['run_id'])
         active = manager.active.get(body['run_id'])
         if active and active[0].is_alive():
-            raise ValueError('请等待任务完成或暂停后再保存人工修改')
+            raise ValueError('Wait for completion or pause before saving manual edits')
         with RunLock(root/'run.lock'):
             output = root/'vision'
             manifest = read_json(output/'manifest.json', {})
             article = next((a for a in manifest.get('articles', []) if a['id'] == body['article_id']), None)
             if article is None:
-                raise ValueError('文章不存在')
+                raise ValueError('Article does not exist')
             directory = output/article['folder']
             observation = next((o for o in read_json(directory/'observations.json', []) if o['observation_id'] == body['observation_id']), None)
             if not observation:
-                raise ValueError('实验面板不存在')
+                raise ValueError('Experimental panel does not exist')
             if body.get('baseline') != observation['baseline']:
-                raise ValueError('面板已更新，请刷新后再编辑')
+                raise ValueError('Panel has changed; refresh before editing')
             compounds = body.get('compounds')
             known = {c['id'] for c in read_json(directory/'compounds.json', [])}
             if not isinstance(compounds, list):
-                raise ValueError('化合物观察必须是数组')
+                raise ValueError('Compound observations must be an array')
             for item in compounds:
                 if not isinstance(item, dict) or not isinstance(item.get('label'), str) or not item['label'].strip():
-                    raise ValueError('图中原始标签不能为空')
+                    raise ValueError('Original figure label must not be empty')
                 if item.get('compound_id') and item['compound_id'] not in known:
-                    raise ValueError('绑定的化合物不在本篇记录中')
+                    raise ValueError('Linked compound does not belong to this article')
                 if not isinstance(item.get('observation', ''), str):
-                    raise ValueError('观察描述必须是文本')
+                    raise ValueError('Observation description must be text')
                 if 'conditions' in item and not isinstance(item['conditions'], dict):
-                    raise ValueError('实验条件必须是对象')
-                item['basis'] = item.get('basis') or '人工复核'
+                    raise ValueError('Experimental conditions must be an object')
+                item['basis'] = item.get('basis') or 'Manual review'
             changes = {'compounds': compounds}
             if body.get('bbox') is not None:
                 box = bbox(body['bbox'])
                 source = (directory/observation['crop_source']).resolve()
                 if not source.is_relative_to(directory.resolve()):
-                    raise ValueError('裁剪源路径无效')
+                    raise ValueError('Invalid crop source path')
                 target = directory/'manual_crops'/(digest([observation['observation_id'],box])[:24]+'.png')
                 pixels = crop(source, box, target)
                 changes.update(crop_bbox=box, crop_pixels=pixels, temporary_crop=target.relative_to(directory).as_posix())

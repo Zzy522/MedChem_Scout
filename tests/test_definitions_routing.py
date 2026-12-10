@@ -130,9 +130,9 @@ class RoutingTests(unittest.TestCase):
 
     def test_missing_fixed_selection_rejected_before_start(self):
         self.bundle['routing'].update(enabled=False,fixed_route='')
-        with self.assertRaisesRegex(ValueError,'固定类别'): self.config()
+        with self.assertRaisesRegex(ValueError,'fixed category'): self.config()
         self.bundle['routing'].pop('fixed_route')
-        with self.assertRaisesRegex(ValueError,'固定类别'): self.config()
+        with self.assertRaisesRegex(ValueError,'fixed category'): self.config()
 
     def test_branch_csv_roundtrip(self):
         self.bundle['routing'].update(enabled=False,fixed_route='non_degrader')

@@ -1,22 +1,15 @@
 #!/usr/bin/env python3
-"""批量回填 recruiting_protein / cell_type 到 main_final_output_from_parse.json。
+"""Batch-backfill recruiting_protein / cell_type into main_final_output_from_parse.json.
 
-从 runs/*/steps/full_llm_logs.jsonl 中提取 LLM 原始返回的 degrader 表格数据，
-按 compound_id 回填到现有 JSON 的 compounds[].activities[]。
+Read degrader table responses from runs/*/steps/full_llm_logs.jsonl and match compound_id to compounds[].activities[]. Use this to recover fields omitted by older extraction code without rerunning extraction.
 
-适用场景：已生成的 degrader 文章 JSON 缺失 recruiting_protein（提取层旧 bug 导致），
-不想重跑整个提取流程时，用此脚本从 LLM 日志直接回填。
-
-用法:
-  # 批量回填（扫描根目录下所有文章子目录）
-  python auxiliary_scripts/backfill_recruiting_protein.py --root D:\\Work\\YJS\\Agent\\Test_pdf\\JMC10_output
-
-  # 单篇文章
-  python auxiliary_scripts/backfill_recruiting_protein.py --root D:\\Work\\YJS\\Agent\\Test_pdf\\JMC10_output --sample 9
-
-  # 预览（不写入）
-  python auxiliary_scripts/backfill_recruiting_protein.py --root ... --dry-run
-"""
+Usage:
+  # Scan all article directories.
+  python auxiliary_scripts/backfill_recruiting_protein.py --root D:/Work/YJS/Agent/Test_pdf/JMC10_output
+  # Process one article.
+  python auxiliary_scripts/backfill_recruiting_protein.py --root D:/Work/YJS/Agent/Test_pdf/JMC10_output --sample 9
+  # Preview without writing.
+  python auxiliary_scripts/backfill_recruiting_protein.py --root ... --dry-run"""
 from __future__ import annotations
 
 import argparse
@@ -24,14 +17,14 @@ import json
 import sys
 from pathlib import Path
 
-# Windows 控制台 UTF-8 输出（避免 emoji 触发 GBK 编码错误）
+# Use UTF-8 on the Windows console to avoid GBK encoding errors for emoji.
 if sys.platform == "win32":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 
 def find_latest_run(runs_dir: Path) -> Path | None:
-    """找到 runs/ 下最新的 run 目录（按名称=时间戳排序）。"""
+    """Find the latest run under runs/, sorting timestamp-based directory names."""
     if not runs_dir.is_dir():
         return None
     run_dirs = sorted(
@@ -43,11 +36,8 @@ def find_latest_run(runs_dir: Path) -> Path | None:
 
 
 def extract_degrader_mapping(jsonl_path: Path) -> dict[str, dict[str, str]]:
-    """从 full_llm_logs.jsonl 提取 degrader 表格的 compound_id → {recruiting_protein, cell_type} 映射。
-
-    只处理含 recruiting_protein 列的 degrader schema 返回。
-    返回: {compound_id: {"recruiting_protein": "CRBN", "cell_type": "HEK293T"}}
-    """
+    """Read compound_id -> recruiting_protein/cell_type mappings from degrader responses in full_llm_logs.jsonl.
+Only process schemas containing recruiting_protein. Return a dictionary such as {compound_id: {recruiting_protein: CRBN, cell_type: HEK293T}}."""
     mapping: dict[str, dict[str, str]] = {}
     if not jsonl_path.exists():
         return mapping
@@ -111,10 +101,7 @@ def extract_degrader_mapping(jsonl_path: Path) -> dict[str, dict[str, str]]:
 
 
 def backfill_article(article_dir: Path, dry_run: bool = False) -> dict:
-    """回填单篇文章的 recruiting_protein / cell_type。
-
-    返回统计信息 dict。
-    """
+    """Backfill recruiting_protein / cell_type for one article and return statistics."""
     stats: dict = {
         "article_id": article_dir.name,
         "degrader": False,
@@ -180,7 +167,7 @@ def backfill_article(article_dir: Path, dry_run: bool = False) -> dict:
         rp = meta.get("recruiting_protein", "")
         ct = meta.get("cell_type", "")
 
-        # 回填到每条 activity
+        # Backfill each activity record.
         activities = compound.get("activities", [])
         for act in activities:
             if not isinstance(act, dict):
@@ -191,7 +178,7 @@ def backfill_article(article_dir: Path, dry_run: bool = False) -> dict:
             if ct and not act.get("cell_type"):
                 act["cell_type"] = ct
 
-        # 同时在 compound 级保存一份（无 activities 的化合物也能保留元信息）
+        # Also retain metadata on the compound, including compounds without activities.
         if rp and not compound.get("recruiting_protein"):
             compound["recruiting_protein"] = rp
         if ct and not compound.get("cell_type"):

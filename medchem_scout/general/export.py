@@ -136,6 +136,6 @@ def export_knowledge(root,results,profile,state):
     atomic_bytes(folder/'knowledge.xlsx',workbook([(n,rows,columns[n]) for n,rows in data.items()]))
     files=[n+'.csv' for n in data]+['knowledge.json','knowledge.sqlite','knowledge.xlsx','run_summary.json']
     manifest={'generation':generation,'counts':{k:len(v) for k,v in data.items()},'files':{n:f'exports/{generation}/{n}' for n in files},
-              'xlsx_note':'单元格超过32767字符时截断显示；完整内容保留于JSON/SQLite/CSV。'}
+              'xlsx_note':'Cells exceeding 32,767 characters are truncated for display; full content is retained in JSON / SQLite / CSV.'}
     atomic_json(root/'export_manifest.json',manifest)
     return manifest

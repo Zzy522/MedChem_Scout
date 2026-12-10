@@ -60,7 +60,7 @@ class SIRoutingTests(unittest.TestCase):
         store = Checkpoints(self.run/'checkpoints')
         with patch('medchem_scout.molglue.engine.local_blocks', return_value=[]):
             self.assertEqual(workflow.parse(self.si[0], self.run, store, 'doc', role='si'), [])
-            with self.assertRaisesRegex(ValueError, '无可用文本'):
+            with self.assertRaisesRegex(ValueError, 'No usable text'):
                 workflow.parse(self.si[0], self.run, store, 'doc', role='main')
 
     def test_empty_si_does_not_block_other_si_or_fields(self):

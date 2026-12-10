@@ -13,9 +13,9 @@ from medchem_scout.config.settings import Settings
 from medchem_scout.core.schemas import DocumentBlock, ParsedDocument
 
 
-# ── PaddleVL markdown → typed block 拆分 ──
-# 将 PaddleOCR-VL 的整页 markdown 拆分为标题/摘要/段落/表格等带类型 block，
-# 与 MinerU 路由保持一致的 block 粒度，方便后续 classifier / extractor 使用。
+# Split PaddleVL Markdown into typed blocks.
+# Split full-page PaddleOCR-VL Markdown into titles, abstracts, paragraphs and tables,
+# matching MinerU block granularity for downstream classifiers and extractors.
 _HEADING_RE = re.compile(r"^(#{1,6})\s+", re.MULTILINE)
 _TABLE_SEP_RE = re.compile(r"^\s*\|[-\s|:]+\|\s*$", re.MULTILINE)
 
@@ -23,16 +23,16 @@ _TABLE_SEP_RE = re.compile(r"^\s*\|[-\s|:]+\|\s*$", re.MULTILINE)
 def _split_markdown_to_blocks(
     markdown: str, page_index: int, is_first_page: bool = False
 ) -> list[DocumentBlock]:
-    """将一页 markdown 拆分为带类型的 DocumentBlock 列表。"""
+    """Split one Markdown page into typed DocumentBlock objects."""
     blocks: list[DocumentBlock] = []
     if not markdown.strip():
         return blocks
 
-    # 按 ##+ 标题拆分为片段；table 块保持完整
+    # Split on headings with two or more # characters; preserve table blocks intact.
     sections: list[dict[str, Any]] = []
     pos = 0
     for m in _HEADING_RE.finditer(markdown):
-        level = len(m.group(1))  # # 的数量
+        level = len(m.group(1))  # Number of # characters
         if pos < m.start():
             between = markdown[pos : m.start()].strip()
             if between:
@@ -46,17 +46,17 @@ def _split_markdown_to_blocks(
         if tail:
             sections.append({"level": None, "heading": "", "body": tail})
 
-    # 如果没有找到标题，整页作为段落
+    # Use the whole page as a paragraph if no heading is found.
     if not sections:
         sections = [{"level": None, "heading": "", "body": markdown.strip()}]
 
-    # 收集 body 文本，后续合并到 heading 中
+    # Collect body text for merging into the heading later.
     for i, sec in enumerate(sections):
         if sec["level"] is not None and i + 1 < len(sections) and sections[i + 1]["level"] is None:
             sec["body"] = sections[i + 1]["body"]
             sections[i + 1]["body"] = ""
 
-    # 生成 typed blocks
+    # Generate typed blocks.
     first_title_seen = False
     for sec in sections:
         text = sec["heading"]
@@ -75,10 +75,10 @@ def _split_markdown_to_blocks(
         if level == 1:
             first_title_seen = True
 
-        # 如果 body 中包含表格，拆出独立的 table block
+        # Extract a separate table block when the body contains a table.
         table_parts = _TABLE_SEP_RE.split(text)
-        if len(table_parts) >= 3:  # 至少一个表格（表头 + 分隔行 + 数据行）
-            # 简单策略：整段作为 table
+        if len(table_parts) >= 3:  # At least one table: header, separator and data rows.
+            # Simple strategy: treat the entire segment as a table.
             block_type = "table"
 
         blocks.append(
@@ -96,10 +96,10 @@ def _split_markdown_to_blocks(
 def _determine_block_type(
     heading: str, body: str, level: int | None, is_first_page: bool = False
 ) -> str:
-    """根据标题内容和层级推断 block 类型。"""
+    """Infer block type from heading text and level."""
     heading_lower = heading.lower().strip()
 
-    # 第一页的第一个 # 标题 = paper title
+    # The first single-# heading on page one is the paper title.
     if is_first_page and level == 1:
         return "title"
 
@@ -107,14 +107,14 @@ def _determine_block_type(
     if heading_lower in ("abstract", "summary") or heading_lower.startswith("abstract"):
         return "abstract"
 
-    # Table of contents / 目录
+    # Table of contents
     if heading_lower in ("contents", "table of contents"):
         return "toc"
 
     if level is not None:
         return "section_header"
 
-    # 无标题的纯文本 → paragraph
+    # Plain text without a heading becomes a paragraph.
     if heading_lower:
         return "paragraph"
     return "paragraph"
@@ -233,13 +233,13 @@ class PaddleOCRVLClient:
                 page_count += 1
                 markdown = page_item.get("markdown", {}).get("text", "")
 
-                # 将整页 markdown 拆分为带类型的 block（与 MinerU 路由保持一致）
+                # Split full-page Markdown into typed blocks consistent with the MinerU route.
                 is_first_page = (page_count == 1)
                 page_blocks = _split_markdown_to_blocks(markdown, page_index=page_count, is_first_page=is_first_page)
                 if page_blocks:
                     blocks.extend(page_blocks)
                 else:
-                    # fallback：无结构化内容时保留整页作为一个 block
+                    # Fallback: retain the entire page as one block when no structured content is available.
                     blocks.append(
                         DocumentBlock(
                             page_index=page_count,

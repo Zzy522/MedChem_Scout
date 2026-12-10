@@ -52,9 +52,9 @@ JMC_IUPAC_STOP_HEADINGS = {
     "SUPPORTING INFORMATION",
 }
 
-# ── 全局噪声章节过滤（所有期刊通用） ──
-# 任何期刊的 References / Data Availability 均不含化合物结构或活性数据，
-# 在送入任何 LLM 前都应删除这些章节。
+# Global noise-section filtering for all journals
+# References / Data Availability are treated as sections without compound structure or activity data
+# and are removed before sending text to any LLM.
 UNIVERSAL_NOISE_HEADINGS: set[str] = {
     "REFERENCES",
     "REFERENCE LIST",
@@ -67,9 +67,9 @@ UNIVERSAL_NOISE_HEADINGS: set[str] = {
     "SUPPLEMENTARY REFERENCES",
 }
 
-# NCB (Nature Chemical Biology) 章节过滤规则
-# ── 逐节过滤（仅删除对应模块，不影响其后内容） ──
-# 例如：References 删除后，后续的 Additional Information / Extended Data Fig 仍保留
+# NCB (Nature Chemical Biology) section filtering rules
+# Remove only the matching section without affecting subsequent content.
+# For example, retain Additional Information / Extended Data Fig after removing References.
 NCB_NOISE_HEADINGS: set[str] = {
     "METHODS",
     "REFERENCES",
@@ -80,8 +80,8 @@ NCB_NOISE_HEADINGS: set[str] = {
     "FUNDING",
     "COMPETING INTERESTS",
 }
-# ── 硬截断（从该标题起之后全部内容不传入 LLM） ──
-# 经验表明 nature portfolio / Reporting Summary 之后仅有元信息，无化合物/活性数据
+# Hard truncation excludes the matching heading and all subsequent content from the LLM.
+# Experience suggests nature portfolio / Reporting Summary are followed only by metadata, not compound/activity data.
 NCB_HARD_STOP_HEADINGS: set[str] = {
     "NATURE PORTFOLIO",
     "REPORTING SUMMARY",
@@ -99,10 +99,10 @@ ACTIVITY_SIGNAL_RE = re.compile(
 LONG_IUPAC_TOKEN_RE = re.compile(r"[A-Za-z0-9\[\]\(\)\-]{20,}")
 
 
-# ── 断点续跑：检查点加载/签名工具 ──
+# Resume checkpoint loading and signature helpers
 
 def _parse_signature(parse_path: Path) -> str:
-    """基于 parse_json 内容和任务签名检测输入或配置变更。"""
+    """Detect input/configuration changes using parse_json content and the task signature."""
     try:
         stat = parse_path.stat()
         import hashlib, os
@@ -116,10 +116,8 @@ def _load_checkpoint(
     required_keys: list[str],
     parse_signature: str = "",
 ) -> dict[str, Any] | None:
-    """加载检查点文件，校验必需键 + parse 输入签名。
-
-    如果文件不存在、不可解析、缺少必需键、或 parse 签名不匹配，返回 None（缓存失效）。
-    """
+    """Load a checkpoint and validate required keys and the parse signature.
+Return None for missing, invalid, incomplete or signature-mismatched files."""
     if not path.exists() or not path.is_file():
         return None
     try:
@@ -138,18 +136,18 @@ def _load_checkpoint(
 
 
 def _save_checkpoint(path: Path, payload: dict[str, Any], parse_signature: str) -> None:
-    """保存检查点文件，注入 _parse_signature。"""
+    """Save a checkpoint with _parse_signature."""
     payload = dict(payload)
     payload["_parse_signature"] = parse_signature
     atomic_json(path, payload)
 
 
-# ── 优雅中断机制 ──
+# Graceful interruption
 _shutdown_requested = False
 
 
 def _signal_handler(signum: int, frame: Any) -> None:
-    """SIGINT/SIGTERM 处理器：第一次中断优雅退出，第二次强制退出。"""
+    """SIGINT/SIGTERM handler: shut down gracefully on the first interruption and force exit on the second."""
     global _shutdown_requested
     if _shutdown_requested:
         print("\n[ABORT] 第二次中断信号，强制退出。", file=sys.stderr)
@@ -167,7 +165,7 @@ def _save_partial_and_exit(
     final_payload: dict[str, Any],
     interrupted_at: str,
 ) -> None:
-    """保存部分结果为中断 JSON 并退出。"""
+    """Save partial results as interruption JSON and exit."""
     partial = dict(final_payload)
     partial["interrupted"] = True
     partial["interrupted_at"] = interrupted_at
@@ -189,7 +187,7 @@ _stage_pool: "ThreadPoolExecutor | None" = None
 
 
 def _get_stage_pool() -> "ThreadPoolExecutor":
-    """惰性获取结构/活性并行用的线程池（全局复用，批量模式下每个子进程一个）。"""
+    """Lazily acquire a shared structure/activity thread pool, one per subprocess in batch mode."""
     global _stage_pool
     if _stage_pool is None:
         _stage_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="stage")
@@ -204,7 +202,7 @@ def _run_activity_extraction(
     run_dir: Path,
     parse_path: Path,
 ) -> tuple[dict[str, Any], list[dict[str, Any]], float]:
-    """活性提取（独立线程执行，与结构通路并行）。"""
+    """Extract activities in a separate thread alongside structure resolution."""
     try:
         extract_start = time.perf_counter()
         if llm_client is not None:
@@ -243,7 +241,7 @@ def generate_run_id() -> str:
     return f"{ts}_{suffix:03d}"
 
 
-# ── 消融实验 Checkpoint 导出 ──
+# Export ablation checkpoints.
 
 def _export_ablation_checkpoint_full(
     compounds: list[Any],
@@ -252,7 +250,7 @@ def _export_ablation_checkpoint_full(
     *,
     extra_fields: list[str] | None = None,
 ) -> Path:
-    """从 CompoundRecord/dict 列表中导出消融实验 checkpoint 快照。"""
+    """Export ablation snapshots from CompoundRecord or dictionary lists."""
     cp_dir = output_dir / "ablation_checkpoints"
     cp_dir.mkdir(parents=True, exist_ok=True)
 
@@ -537,13 +535,8 @@ def infer_backend(payload: dict[str, Any], backend_arg: str) -> str:
 def extract_name_id_bindings(
     iupac_records: list[dict[str, Any]],
 ) -> dict[str, str]:
-    """从 IUPAC 提取记录中构建 compound_name → compound_id 映射。
-
-    规则：
-    1) 仅当 compound_id 和 compound_name 均有效时视为绑定对
-    2) 信息完整度高的记录优先（iupac_name/formula/mz 越全得分越高）
-    3) 同一 compound_id 对应多个名称时，保留得分最高的
-    """
+    """Build compound_name -> compound_id from IUPAC records.
+Require both values to be valid; prefer more complete IUPAC/formula/mz records; and retain the highest-scoring name when a compound ID has multiple names."""
     if not iupac_records:
         return {}
 
@@ -559,10 +552,10 @@ def extract_name_id_bindings(
     )
 
     def _is_likely_iupac(name: str) -> bool:
-        """名称看起来像 IUPAC 片段而非代码名"""
+        """Check whether a name resembles an IUPAC fragment rather than a code name."""
         return bool(_NAME_NOISE_RE.search(name)) and len(name) > 20
 
-    # 收集候选绑定对
+    # Collect candidate binding pairs.
     candidates: list[dict[str, Any]] = []
     for rec in iupac_records:
         cid = str(rec.get("compound_id", "") or "").strip()
@@ -593,21 +586,21 @@ def extract_name_id_bindings(
     if not candidates:
         return {}
 
-    # 第一轮: name → (cid, score)，冲突保留得分高的
-    # 注意：key 保留原样大小写——化学命名中 12a 与 12A 是不同化合物，
-    # 不能做 .upper() 折叠，否则会将不同化合物错误合并。
+    # Pass 1: name -> (cid, score); retain the higher score on conflict.
+    # Preserve key case: chemical labels 12a and 12A identify different compounds;
+    # uppercasing would merge distinct compounds incorrectly.
     name_map: dict[str, tuple[str, int]] = {}
     for cand in candidates:
         key = cand["compound_name"]
         if key not in name_map or cand["score"] > name_map[key][1]:
             name_map[key] = (cand["compound_id"], cand["score"])
 
-    # 第二轮: 收集 cid → [name_keys]
+    # Pass 2: collect cid -> [name_keys].
     id_to_names: dict[str, list[str]] = {}
     for name_key, (cid, score) in name_map.items():
         id_to_names.setdefault(cid, []).append(name_key)
 
-    # 第三轮: cid 对应多个名称时，保留得分最高的
+    # Pass 3: when a cid has multiple names, keep the highest-scoring name.
     binding_map: dict[str, str] = {}
     for cid, name_keys in id_to_names.items():
         best_name = max(name_keys, key=lambda n: name_map[n][1])
@@ -632,13 +625,13 @@ def merge_records(
         act = ActivityRecord.model_validate(item)
         cid = act.compound_id.strip() if act.compound_id else ""
         if not cid and act.compound_name:
-            # 1) 优先查 IUPAC 提取中的 compound_name ↔ compound_id 绑定
-            # 注意：保留原样大小写查找——12a 与 12A 是不同化合物，不做 .upper() 折叠
+            # 1. Prefer compound_name <-> compound_id bindings from IUPAC extraction.
+            # Keep case-sensitive lookup: 12a and 12A are distinct compounds; do not uppercase.
             bound_cid = name_bindings.get(act.compound_name.strip())
             if bound_cid:
                 cid = bound_cid
             else:
-                # 2) 回退：直接用 compound_name 作为 compound_id
+                # 2. Fall back to compound_name as compound_id.
                 cid = act.compound_name.strip()
         if not cid:
             cid = "UNASSIGNED"
@@ -653,22 +646,12 @@ def _llm_smart_rematch(
     merged: list[CompoundRecord],
     llm_client: QwenLLMClient,
 ) -> tuple[list[CompoundRecord], dict[str, Any]]:
-    """使用 LLM 将因 PDF 字体编码产物而匹配失败的活性重新绑定到正确结构。
-
-    策略：
-    1. 找出所有有活性但无 SMILES 的 "orphan" compound
-    2. 找出所有有 SMILES 但未被活性引用的 "unclaimed" compound
-    3. 将双方的 compound_id 列表发给 LLM，让 LLM 判断哪些是编码产物需要修正
-    4. LLM 输出修正映射，重新绑定
-
-    仅匹配 LLM 确信的编码产物（保守策略）；不强行匹配。
-
-    Returns:
-        (rematched_merged, diagnostics)
-    """
-    # Step 1: 收集双方 ID 列表
-    orphan_map: dict[str, CompoundRecord] = {}  # compound_id → 有活性无SMILES的记录
-    unclaimed_map: dict[str, CompoundRecord] = {}  # compound_id → 有SMILES无活性的记录
+    """Use an LLM to rebind activities that failed matching because of PDF font encoding.
+Find orphan compounds with activity but no SMILES and unclaimed compounds with SMILES but no activity. Ask the LLM to identify confident encoding-artifact corrections between their IDs and apply those mappings. Do not force uncertain matches.
+Return (rematched_merged, diagnostics)."""
+    # Step 1: collect IDs from both sides.
+    orphan_map: dict[str, CompoundRecord] = {}  # compound_id -> records with activity but no SMILES
+    unclaimed_map: dict[str, CompoundRecord] = {}  # compound_id -> records with SMILES but no activity
 
     for comp in merged:
         has_smiles = bool((comp.smiles or "").strip())
@@ -688,18 +671,18 @@ def _llm_smart_rematch(
             "action": "skipped_no_candidates",
         }
 
-    # Step 2: 构建 LLM prompt
+    # Step 2: build the LLM prompt.
     orphan_ids = sorted(orphan_map.keys())
     unclaimed_ids = sorted(unclaimed_map.keys())
 
-    # 额外提供 orphan 的 compound_name 帮助 LLM 推理
+    # Include orphan compound_name values to support LLM reasoning.
     orphan_hints: list[dict[str, str]] = []
     for cid in orphan_ids:
         comp = orphan_map[cid]
         names = list({a.compound_name.strip() for a in comp.activities if a.compound_name.strip()})
         orphan_hints.append({
             "orphan_id": cid,
-            "activity_compound_names": names[:5],  # 最多5个别名
+            "activity_compound_names": names[:5],  # At most five aliases
         })
 
     prompt = f"""You are a medicinal chemistry data alignment assistant.
@@ -741,7 +724,7 @@ Return strict JSON only:
   "notes": "Brief explanation of matching strategy"
 }}"""
 
-    # Step 3: LLM 调用
+    # Step 3: call the LLM.
     try:
         response = llm_client.ask_json(
             prompt=prompt,
@@ -778,7 +761,7 @@ Return strict JSON only:
             "notes": response.get("notes", ""),
         }
 
-    # Step 4: 执行重绑定
+    # Step 4: apply rebinding.
     rematched_count = 0
     orphan_ids_to_clear: set[str] = set()
 
@@ -792,7 +775,7 @@ Return strict JSON only:
         if act_id not in orphan_map or struct_id not in unclaimed_map:
             continue
 
-        # 转移 activity 从 orphan 到 target structure
+        # Transfer activity from the orphan to the target structure.
         orphan_comp = orphan_map[act_id]
         target_comp = unclaimed_map[struct_id]
 
@@ -800,7 +783,7 @@ Return strict JSON only:
         orphan_ids_to_clear.add(act_id)
         rematched_count += 1
 
-    # 清空 orphan 的活性（已转移）
+    # Clear the transferred orphan activity.
     for comp in merged:
         if comp.compound_id in orphan_ids_to_clear:
             comp.activities = []
@@ -842,26 +825,21 @@ def should_skip_extraction(
     scope: dict[str, Any],
     threshold: float = 0.3,
 ) -> bool:
-    """根据 page_scope 输出的置信度判断是否应跳过 LLM 提取。
-
-    scope 应是 iupac_scope / activity_scope dict。
-    - 有 expanded_pages → False（有明确页码，正常提取）
-    - 无 expanded_pages 且 confidence 是有效数值且 < threshold → True（LLM 确信无内容）
-    - confidence 缺失/无法解析/None → True（保守跳过，避免正文无 IUPAC 却全页发送）
-    """
+    """Decide whether to skip extraction from page_scope confidence.
+For an iupac_scope/activity_scope dictionary, explicit expanded_pages enable extraction. Without pages, a valid confidence below threshold skips extraction. Missing, unparsable or None confidence also skips conservatively rather than sending every page when no IUPAC scope is known."""
     has_pages = bool(scope.get("expanded_pages") or scope.get("page_count"))
     if has_pages:
         return False
 
-    # 显式处理 None/缺失/无法解析的情况，避免 "0 or -1" 歧义
+    # Handle None, missing and unparsable values explicitly to avoid the ambiguity of 0 or -1.
     confidence_raw = scope.get("confidence")
     if confidence_raw is None:
-        # confidence 字段缺失 → LLM 未能做出判断 → 保守跳过
+        # A missing confidence means the LLM made no judgment; conservatively skip.
         return True
     try:
         confidence = float(confidence_raw)
     except (TypeError, ValueError):
-        # 无法解析为数值 → 保守跳过
+        # Conservatively skip values that cannot be parsed as numbers.
         return True
     return confidence < threshold
 
@@ -975,7 +953,7 @@ def consolidate_iupac_records(iupac_result: dict[str, Any]) -> tuple[dict[str, A
         master, filled = _merge_missing_fields(master, group)
         fields_filled += filled
 
-        # 聚合 iupac_source：group 中同时有 main 与 si → both；否则取唯一来源
+        # Aggregate iupac_source: both when a group contains main and si, otherwise the unique source.
         sources = {str(r.get("iupac_source", "") or "").strip() for r in group if str(r.get("iupac_source", "") or "").strip()}
         if "main" in sources and "si" in sources:
             master["iupac_source"] = "both"
@@ -1159,7 +1137,7 @@ def _is_heading_block(block: DocumentBlock) -> bool:
     block_type = (block.block_type or "").strip().lower()
     if block_type in {"title", "heading", "section_header"}:
         return True
-    # 文本级回退：ALL CAPS 短文本（<120 字符）且无标点且不包含期刊 DOI 等
+    # Text fallback: short ALL CAPS text under 120 characters, without punctuation, journal DOI or similar metadata.
     text = (block.text or "").strip()
     if len(text) < 120 and text.isupper() and not re.search(r"[，。；：“”‘’（）\.\d]{3,}", text):
         return True
@@ -1171,7 +1149,7 @@ def route_iupac_blocks(
     blocks: list[DocumentBlock],
     journal_family: str,
 ) -> tuple[list[DocumentBlock], dict[str, Any], list[str]]:
-    # NCB 路由：逐节过滤噪声章节（Methods/References/Funding…）+ nature portfolio 后硬截断
+    # NCB route: filter noise sections such as Methods/References/Funding, then truncate after nature portfolio.
     if journal_family == "ncb":
         filtered = filter_ncb_sections(blocks)
         return filtered, {
@@ -1251,13 +1229,8 @@ def route_iupac_blocks(
 def _group_blocks_by_headings(
     blocks: list[DocumentBlock],
 ) -> list[dict[str, Any]]:
-    """将 blocks 按 heading 边界分组为按顺序排列的 section。
-
-    Returns:
-        [{"heading": normalized_heading_text|"", "blocks": [DocumentBlock, ...], "is_noise": bool, "is_hard_stop": bool}, ...]
-        - 第一个 element 为前置 block（所有第一个 heading 之前的 block），heading="" 表示无标题。
-        - 后续 element 各以一个 heading block 的标题开始。
-    """
+    """Group blocks into ordered sections at heading boundaries.
+Return objects containing heading, blocks, is_noise and is_hard_stop. The first object contains pre-heading blocks with an empty heading; subsequent objects start at their heading block."""
     sections: list[dict[str, Any]] = []
     current_heading = ""
     current_blocks: list[DocumentBlock] = []
@@ -1266,7 +1239,7 @@ def _group_blocks_by_headings(
         if _is_heading_block(block):
             h = _normalize_heading_text(block.text or "")
             if h:
-                # 碰到新 heading，保存上一个 section
+                # Save the previous section when a new heading is found.
                 if current_blocks:
                     sections.append({"heading": current_heading, "blocks": current_blocks})
                 current_heading = h
@@ -1283,15 +1256,8 @@ def _group_blocks_by_headings(
 def filter_ncb_sections(
     blocks: list[DocumentBlock],
 ) -> list[DocumentBlock]:
-    """NCB 专属：逐节过滤噪声章节 + 硬截断。
-
-    规则：
-      1) 逐节删除 heading 命中 NCB_NOISE_HEADINGS 的整个 section（如 Methods / References / Funding 等）；
-         删除后，后续章节（如 Additional Information / Extended Data Fig）正常保留。
-      2) 硬截断：heading 命中 NCB_HARD_STOP_HEADINGS 后，该 section 及之后全部内容删除。
-         （nature portfolio / Reporting Summary 之后仅有元信息，无化合物/活性数据）
-      3) 未命中任何规则的 section 原样保留。
-    """
+    """NCB section filtering and hard truncation.
+Remove sections whose headings match NCB_NOISE_HEADINGS while preserving later sections, including Additional Information / Extended Data Fig. Drop the matching section and everything after NCB_HARD_STOP_HEADINGS; nature portfolio / Reporting Summary are treated as metadata-only boundaries. Preserve all other sections unchanged."""
     if not blocks:
         return blocks
 
@@ -1304,12 +1270,12 @@ def filter_ncb_sections(
             break
         h = sec["heading"]
 
-        # 硬截断检查（该 section 及之后全部跳过）
+        # Hard-stop check: skip this section and everything after it.
         if h in NCB_HARD_STOP_HEADINGS:
             hard_stop_hit = True
             continue
 
-        # 噪声章节检查（仅跳过该 section）
+        # Noise-section check: skip this section only.
         if h in NCB_NOISE_HEADINGS:
             continue
 
@@ -1321,20 +1287,14 @@ def filter_ncb_sections(
 def crop_ncb_blocks(
     blocks: list[DocumentBlock],
 ) -> list[DocumentBlock]:
-    """NCB 专属：逐节过滤 + 硬截断，供 classify/pagescope/activity 等阶段使用。
-
-    对 filter_ncb_sections() 的薄封装。
-    """
+    """Thin NCB-specific wrapper around filter_ncb_sections for classification, page-scope and activity stages."""
     return filter_ncb_sections(blocks)
 
 
 def filter_universal_noise(
     blocks: list[DocumentBlock],
 ) -> list[DocumentBlock]:
-    """全局噪声过滤：删除 References / Data Availability 章节（所有期刊通用）。
-
-    这些章节不会包含化合物结构信息或活性数据。逐节删除，不影响后续其他章节。
-    """
+    """Remove References / Data Availability sections for all journals, treating them as non-data sections without affecting subsequent content."""
     if not blocks:
         return blocks
     sections = _group_blocks_by_headings(blocks)
@@ -1359,11 +1319,8 @@ def _make_compound_id(compound_id: str, compound_name: str) -> str:
 def _build_compound_page_map(
     raw_iupac_records: list[dict[str, Any]],
 ) -> dict[str, list[int]]:
-    """从原始 IUPAC 记录（pre-consolidation）构建 compound_id → 来源页码 映射。
-
-    用于让 SmilesBackfillAgent 知道遗漏化合物在 IUPAC 文本中的出处页码，
-    从而精准回溯而非盲目搜索。
-    """
+    """Build compound_id -> source pages from raw pre-consolidation IUPAC records.
+This lets SmilesBackfillAgent revisit precise source pages rather than searching blindly."""
     page_map: dict[str, set[int]] = {}
     for rec in raw_iupac_records:
         if not isinstance(rec, dict):
@@ -1449,7 +1406,7 @@ def compounds_from_staged_payload(
             prev["smiles"] = selected_smiles
             prev["verification"] = candidate["verification"]
             prev["remarks"] = candidate["remarks"]
-        # 合并 IUPAC 来源页码（同一 compound 可能在多页出现）
+        # Merge IUPAC source pages because a compound can appear on multiple pages.
         prev_pages = set(prev.get("iupac_pages", []))
         prev_pages.update(iupac_pages)
         prev["iupac_pages"] = sorted(prev_pages)
@@ -1468,13 +1425,8 @@ _ACTIVITY_COMPACT_KEEP = frozenset({
 
 
 def _compact_final_output(compounds: list) -> list:
-    """精简每个 compound 下 activity 的输出字段。
-
-    移除与父级 compound 重复或始终为空的字段：
-      - compound_id / compound_name → 已在父级 compound 中
-      - context / original_sentence → 当前专用模板始终为空字符串
-      - unit="" 也一并剔除，减少视觉噪音
-    """
+    """Compact compound activity fields while retaining source context and original sentences.
+Omit compound_id/compound_name already present on the parent and empty values such as an empty unit."""
     for c in compounds:
         if not isinstance(c, dict):
             continue
@@ -1499,28 +1451,24 @@ def _compact_final_output(compounds: list) -> list:
 
 
 # ── CSV SMILES authoritative binding ──
-# 部分论文（如 JMC）在文件夹中附带 CSV 文件，包含权威的 Compound→SMILES 映射。
-# 优先使用此信息覆盖 staged resolution 的结果，减少后续 backfill 工作量。
+# Some papers, including JMC articles, provide CSV Compound-to-SMILES mappings alongside the document.
+# Cross-check these mappings against staged results, retaining disagreements for review before backfill.
 
 _CSV_SMILES_NAME_NORMALIZE_RE = re.compile(r"[\s\-_]+")
 
 
 def _normalize_csv_key(name: str) -> str:
-    """标准化 key：去空格/连字符/下划线，保留大小写。
-
-    注意：化学命名中 compound_id 的大小写有明确化学意义。
-    例如 JMC 论文中 1a=甲酯前体, 1A=羧酸终产物是两个不同化合物，
-    不能做大小写转换，否则会将不同化合物错误合并。
-    """
+    """Normalize a key by removing spaces, hyphens and underscores while preserving case.
+Compound-label case can have chemical meaning: for example, 1a may be a methyl ester precursor and 1A a carboxylic-acid product. Case folding would merge distinct compounds."""
     return _CSV_SMILES_NAME_NORMALIZE_RE.sub("", name.strip())
 
 
 def _is_valid_smiles(smiles: str) -> bool:
-    """用 RDKit 校验 SMILES 合法性，同时排除常见假阳性。"""
+    """Validate SMILES with RDKit and exclude common false positives."""
     s = (smiles or "").strip()
     if not s or len(s) < 2:
         return False
-    # 排除看起来像纯数字、页码、CAS 号的内容
+    # Exclude apparent numbers, page numbers and CAS identifiers.
     if re.fullmatch(r"[\d\-\.]+", s):
         return False
     try:
@@ -1531,13 +1479,8 @@ def _is_valid_smiles(smiles: str) -> bool:
 
 
 def _detect_csv_header_v2(row: list[str]) -> tuple[int, int] | None:
-    """检测 CSV 表头中 compound_name 列和 smiles 列的索引（增强版）。
-
-    改进：
-    - 分词匹配："Compound code" → {"compound","code"} ∩ keywords
-    - smiles 列仅用子串匹配 "smiles"
-    返回 (name_col_idx, smiles_col_idx) 或 None。
-    """
+    """Detect compound-name and SMILES column indices in a CSV header.
+Tokenize names such as Compound code and intersect with keywords; detect smiles by substring. Return (name_col_idx, smiles_col_idx) or None."""
     if len(row) < 2:
         return None
 
@@ -1569,11 +1512,8 @@ MAX_HEADER_SCAN_ROWS = 8
 
 
 def _llm_detect_csv_columns(csv_text: str, llm_client) -> dict | None:
-    """LLM 识别 CSV 中 compound_name 列和 SMILES 列的位置。
-
-    仅发送前 5 行，仅识别列索引和 header 行号。
-    后续的提取和数据校验全部由代码完成，不浪费 token。
-    """
+    """Ask the LLM to identify compound-name and SMILES columns and the header row from only the first five CSV rows.
+Perform subsequent extraction and validation in code to avoid unnecessary tokens."""
     lines = csv_text.split("\n")[:5]
     sample = "\n".join(lines)
 
@@ -1601,15 +1541,12 @@ def _llm_detect_csv_columns(csv_text: str, llm_client) -> dict | None:
 
 
 def _extract_csv_bindings_from_text(text: str, llm_client=None) -> dict[str, str]:
-    """从一段 CSV 文本中提取 compound_name → SMILES 映射。
-
-    支持制表符和逗号分隔，自动检测 header 行。
-    增强：扫描前 8 行 + 分词匹配 + LLM 兜底（仅规则失败时调用）。
-    """
+    """Extract compound_name -> SMILES from comma- or tab-separated CSV text.
+Detect headers by scanning the first eight rows with token matching; use the LLM only if rules fail."""
     if not text or not text.strip():
         return {}
 
-    # 判断分隔符：制表符优先
+    # Detect the delimiter, preferring tabs.
     sample = text[:2048]
     tab_count = sample.count("\t")
     comma_count = sample.count(",")
@@ -1624,14 +1561,14 @@ def _extract_csv_bindings_from_text(text: str, llm_client=None) -> dict[str, str
     if len(rows) < 2:
         return {}
 
-    # ── 步骤 1：扫描前 MAX_HEADER_SCAN_ROWS 行找 header ──
+    # Step 1: scan the first MAX_HEADER_SCAN_ROWS rows for a header.
     name_idx: int | None = None
     smiles_idx: int | None = None
     header_row: int = -1
 
     for scan_row in range(min(MAX_HEADER_SCAN_ROWS, len(rows))):
         row = rows[scan_row]
-        # 跳过全空行
+        # Skip entirely empty rows.
         if not row or all(not (cell or "").strip() for cell in row):
             continue
         info = _detect_csv_header_v2(row)
@@ -1640,7 +1577,7 @@ def _extract_csv_bindings_from_text(text: str, llm_client=None) -> dict[str, str
             header_row = scan_row
             break
 
-    # ── 步骤 2：LLM 兜底（仅规则完全失败时触发）──
+    # Step 2: use the LLM fallback only if all rules fail.
     if (name_idx is None or smiles_idx is None) and llm_client is not None:
         llm_result = _llm_detect_csv_columns(text, llm_client)
         if llm_result:
@@ -1651,12 +1588,12 @@ def _extract_csv_bindings_from_text(text: str, llm_client=None) -> dict[str, str
     if name_idx is None or smiles_idx is None:
         return {}
 
-    # ── 步骤 3：从 header_row+1 开始代码提取数据 ──
+    # Step 3: extract data programmatically from header_row+1 onward.
     data_start = header_row + 1
     bindings: dict[str, str] = {}
 
     for row in rows[data_start:]:
-        # 跳过全空行
+        # Skip entirely empty rows.
         if not row or all(not (cell or "").strip() for cell in row):
             continue
         if len(row) <= max(name_idx, smiles_idx):
@@ -1665,14 +1602,14 @@ def _extract_csv_bindings_from_text(text: str, llm_client=None) -> dict[str, str
         smiles = (row[smiles_idx] or "").strip()
         if not name or not smiles:
             continue
-        # 排除某些看起来像 header 的行
-        # header 名称无化学意义，可安全做大小写不敏感比较
+        # Exclude rows that resemble repeated headers.
+        # Header names have no chemical identity and can safely be compared case-insensitively.
         if _normalize_csv_key(name).lower() in {"compound", "name", "id", "code"}:
             continue
         if not _is_valid_smiles(smiles):
             continue
 
-        # 用 canonical SMILES 存储以提高一致性
+        # Store canonical SMILES for consistency.
         try:
             mol = Chem.MolFromSmiles(smiles)
             canonical = Chem.MolToSmiles(mol, canonical=True) if mol else smiles
@@ -1680,9 +1617,9 @@ def _extract_csv_bindings_from_text(text: str, llm_client=None) -> dict[str, str
             canonical = smiles
 
         key = name.strip()
-        key_norm = _normalize_csv_key(name)  # 仅去空格/分隔符，保留大小写
-        # 保留原始 key 和标准化后 key 的双重索引
-        # 仅当 key_norm 与 key 不同时才添加，避免无谓覆盖
+        key_norm = _normalize_csv_key(name)  # Remove only whitespace and separators; preserve case.
+        # Index both the original and normalized keys.
+        # Add key_norm only when it differs from key to avoid unnecessary replacement.
         bindings[key] = canonical
         if key_norm != key:
             bindings[key_norm] = canonical
@@ -1712,7 +1649,7 @@ def main() -> int:
         _shutdown_requested = True
     threading.Thread(target=watch_pause, daemon=True).start()
 
-    # ── 注册优雅中断处理器 ──
+    # Register graceful-interruption handlers.
     signal.signal(signal.SIGINT, _signal_handler)
     signal.signal(signal.SIGTERM, _signal_handler)
 
@@ -1769,10 +1706,10 @@ def main() -> int:
             }
         )
 
-    # ── 断点续跑：parse 内容及任务签名，防止输入或配置变化后复用旧缓存 ──
+    # Resume using parse content and task signatures; reject stale caches after input or configuration changes.
     _parse_sig = _parse_signature(parse_path)
 
-    # CP-1: page_index — 缓存命中则跳过
+    # CP-1: page_index; skip on a cache hit.
     page_index_path = steps_dir / "page_index.json"
     _cached_page_index = _load_checkpoint(page_index_path, ["pages", "total_pages"], _parse_sig)
     if _cached_page_index is not None:
@@ -1788,9 +1725,9 @@ def main() -> int:
         timings_ms["page_index"] = round((time.perf_counter() - page_index_start) * 1000.0, 3)
         _save_checkpoint(page_index_path, page_index_payload, _parse_sig)
 
-    # CP-2: page_scope — 缓存命中则跳过 LLM 调用
+    # CP-2: page_scope; skip LLM calls on a cache hit.
     page_scope_path = steps_dir / "page_scope.json"
-    # page_scope_agent 始终创建：SI 融合（L2206）也需要调用它
+    # Always create page_scope_agent; SI fusion also needs it.
     page_scope_agent = PageScopeAgent(
         llm_client=llm_client if settings.page_scope_enabled else None,
         prompt_loader=prompt_loader,
@@ -1860,7 +1797,7 @@ def main() -> int:
         "warnings": page_scope_payload.get("warnings", []),
     }
 
-    # ── 中断检查点 1: page_scope 完成后 ──
+    # Interruption checkpoint 1: after page_scope completes.
     if _shutdown_requested:
         _save_partial_and_exit(
             out_path=out_path,
@@ -1885,7 +1822,7 @@ def main() -> int:
     raw_iupac_records_for_binding: list[dict[str, Any]] = []
 
     classify_start = time.perf_counter()
-    # CP-3: classify — 缓存命中则跳过 LLM 调用（新增独立落盘）
+    # CP-3: classification; skip LLM calls on a cache hit, with a separately persisted checkpoint.
     classify_path = steps_dir / "classify.json"
     _cached_classify = _load_checkpoint(classify_path, ["journal_family", "article_type"], _parse_sig)
     if _cached_classify is not None:
@@ -1906,10 +1843,10 @@ def main() -> int:
         _save_checkpoint(classify_path, classify_payload, _parse_sig)
     journal_family = str(classify_payload.get("journal_family", "generic") or "generic")
 
-    # ── 阶段级流水线：活性提取与结构通路并行 ──
-    # 活性提取只依赖 classify 结果 + activity_blocks，可立即在后台线程启动；
-    # 结构通路（IUPAC 提取 → staged 结构解析）在主线同步执行，二者重叠以缩短总墙钟时间。
-    # CP-4: activity_extraction — 缓存命中则跳过后台线程（新增独立落盘）
+    # Stage-level pipeline: run activity extraction and structure resolution in parallel.
+    # Activity extraction depends only on classification and activity_blocks, so it can start immediately in a background thread;
+    # the main thread runs IUPAC extraction and staged structure resolution concurrently to reduce wall time.
+    # CP-4: activity extraction; skip the background thread on a cache hit, with a separate checkpoint.
     activity_path = steps_dir / "activity_extraction.json"
     _cached_activity = _load_checkpoint(activity_path, ["activities"], _parse_sig)
     activity_future = None
@@ -1942,7 +1879,7 @@ def main() -> int:
         timings_ms["structure_staged"] = 0.0
         timings_ms["verify_bind_fallback"] = 0.0
 
-        # 结构通路输出变量提前初始化：主文无 IUPAC 页时，SI 融合（方案 A）仍需这些路径
+        # Initialize structure-output paths early; SI fusion still needs them when the main text has no IUPAC pages.
         iupac_output_path = steps_dir / "iupac_extraction_from_parse.json"
         final_structure_path = steps_dir / "final_structure_resolution_from_parse.json"
         review_output_path = steps_dir / "human_review_queue_from_parse.json"
@@ -1950,7 +1887,7 @@ def main() -> int:
         iupac_route_diag: dict[str, Any] = {}
         consolidate_stats: dict[str, Any] = {}
 
-        # 主文 IUPAC 是否跳过：仅影响主文提取，不再连带丢弃 SI records
+        # Skipping main IUPAC extraction does not discard SI records.
         main_iupac_skipped = False
         if llm_client is None:
             structure_warnings.append("structure_route_skipped: llm unavailable (missing DASHSCOPE_API_KEY)")
@@ -1965,8 +1902,8 @@ def main() -> int:
 
         if llm_client is not None:
             try:
-                # CP-5: iupac — 缓存命中则跳过主文 IUPAC 提取（SI 融合仍执行）
-                # 使用单独的 checkpoint 文件，因为 iupac_output_path 会被 SI 融合覆写
+                # CP-5: skip main IUPAC extraction on a cache hit, but still perform SI fusion.
+                # Use a separate checkpoint because SI fusion overwrites iupac_output_path.
                 iupac_main_checkpoint = steps_dir / "iupac_main_checkpoint.json"
                 _cached_iupac_main = _load_checkpoint(iupac_main_checkpoint, ["raw_records", "iupac_result"], _parse_sig)
                 if _cached_iupac_main is not None and not main_iupac_skipped:
@@ -1976,9 +1913,9 @@ def main() -> int:
                     iupac_route_diag = _cached_iupac_main.get("iupac_route_diag", {})
                     timings_ms["structure_iupac"] = 0.0
                     timings_ms["structure_iupac_cached"] = True
-                    # 恢复 iupac_output_path 为 main-only 状态（SI 融合会在此基础上追加）
+                    # Restore the main-only iupac_output_path before appending SI records.
                     iupac_output_path.write_text(json.dumps(iupac_result, ensure_ascii=False, indent=2), encoding="utf-8")
-                    main_iupac_skipped = True  # 跳过主文提取，但 SI 融合不受影响
+                    main_iupac_skipped = True  # Skip main extraction without affecting SI fusion.
                 elif not main_iupac_skipped:
                     iupac_start = time.perf_counter()
                     llm_client.set_log_context(
@@ -2007,16 +1944,16 @@ def main() -> int:
                         llm_concurrency=args.structure_llm_concurrency,
                         page_filter=iupac_pages,
                     )
-                    # 主文 IUPAC records 打来源标记（方案 A：main / si / both）
+                    # Tag main IUPAC provenance as main / si / both under Plan A.
                     for _rec in iupac_result.get("records", []):
                         if isinstance(_rec, dict) and not str(_rec.get("iupac_source", "") or "").strip():
                             _rec["iupac_source"] = "main"
-                    # 保存原始 records 用于后续 compound_name↔ID 绑定
+                    # Retain raw records for subsequent compound_name <-> ID binding.
                     raw_iupac_records_for_binding = list(iupac_result.get("records", []))
                     iupac_result, consolidate_stats = consolidate_iupac_records(iupac_result)
                     iupac_output_path.write_text(json.dumps(iupac_result, ensure_ascii=False, indent=2), encoding="utf-8")
                     timings_ms["structure_iupac"] = round((time.perf_counter() - iupac_start) * 1000.0, 3)
-                    # 保存主文 IUPAC checkpoint（raw + consolidated，供续跑使用）
+                    # Save raw and consolidated main IUPAC checkpoints for resuming.
                     _save_checkpoint(
                         iupac_main_checkpoint,
                         {
@@ -2028,7 +1965,7 @@ def main() -> int:
                         _parse_sig,
                     )
 
-                # ── SI IUPAC 统一路由（独立于主文 IUPAC skip） ──
+                # Unified SI IUPAC routing, independent of main IUPAC skipping.
                 si_blocks_path = args.si_blocks
                 si_iupac_json_paths = [p for p in (args.si_iupac_json or []) if p]
                 if si_blocks_path:
@@ -2037,14 +1974,14 @@ def main() -> int:
                         si_blocks_cfg = si_raw if isinstance(si_raw, list) else si_raw.get("blocks", [])
                         si_doc_blocks = [DocumentBlock.model_validate(b) for b in si_blocks_cfg]
 
-                        # ① SI page_scope：识别 SI 中的 IUPAC 页码
+                        # 1. Identify SI IUPAC pages using page_scope.
                         si_page_idx = build_page_index(si_doc_blocks, max_excerpt_chars=800)
                         si_scope_result = page_scope_agent.run(
                             pages=si_page_idx.get("pages", []),
                             total_pages=int(si_page_idx.get("total_pages", 0) or 0),
                         )
 
-                        # 持久化 SI page_scope 结果供审计
+                        # Persist SI page_scope results for auditing.
                         si_steps_dir = steps_dir / "si_steps"
                         si_steps_dir.mkdir(parents=True, exist_ok=True)
                         (si_steps_dir / "si_page_index.json").write_text(
@@ -2068,7 +2005,7 @@ def main() -> int:
 
                         si_iupac_pages_list = sorted(si_iupac_pgs)
 
-                        # ② 过滤 SI blocks → 提取 IUPAC
+                        # 2. Filter SI blocks and extract IUPAC names.
                         si_iupac_blocks = [b for b in si_doc_blocks if (b.page_index or 0) in si_iupac_pgs]
                         if si_iupac_blocks:
                             llm_client.set_log_context({"script": "run_full_from_parse", "stage": "si_iupac"})
@@ -2080,13 +2017,13 @@ def main() -> int:
                                 llm_concurrency=args.structure_llm_concurrency,
                             )
                             si_records = si_result.get("records", []) if isinstance(si_result, dict) else []
-                            # SI IUPAC records 打来源标记（方案 A）
+                            # Tag SI IUPAC provenance under Plan A.
                             for _rec in si_records:
                                 if isinstance(_rec, dict) and not str(_rec.get("iupac_source", "") or "").strip():
                                     _rec["iupac_source"] = "si"
-                            # 保存 SI 原始 records 供后续 name↔ID 绑定
+                            # Retain raw SI records for subsequent name <-> ID binding.
                             raw_iupac_records_for_binding.extend(si_records)
-                            # ③ 合并 SI → 主文
+                            # 3. Merge SI into the main results.
                             iupac_result["records"] = iupac_result.get("records", []) + si_records
                             iupac_result.setdefault("warnings", []).append(
                                 f"si_iupac: {len(si_records)} records from SI pages {sorted(si_iupac_pgs)}"
@@ -2098,10 +2035,10 @@ def main() -> int:
                     except Exception as exc:
                         structure_warnings.append(f"SI IUPAC extraction failed: {exc}")
 
-                # ── 方案 A：SI IUPAC records 已由批量 SI job 提前提取，直接融合（跳过 blocks 提取） ──
+                # Plan A: directly merge IUPAC records already extracted by batch SI jobs, skipping block extraction.
                 if not si_blocks_path and si_iupac_json_paths:
-                    # 等待 SI IUPAC json 文件就绪（由批量 SI job 并行写入，与主文 page_scope/classify/activity/IUPAC 并行）
-                    # barrier 在 OPSIN 前：主文 IUPAC 提取完成后才等待 SI，最大化并行度
+                    # Wait for SI IUPAC JSON files written by SI jobs running alongside main page_scope/classification/activity/IUPAC.
+                    # Place the barrier before OPSIN; wait only after main IUPAC extraction to maximize concurrency.
                     _si_wait_to = float(getattr(args, "si_wait_timeout", 0.0) or 0.0)
                     if _si_wait_to > 0:
                         _si_wait_deadline = time.monotonic() + _si_wait_to
@@ -2149,15 +2086,15 @@ def main() -> int:
                     except Exception as exc:
                         structure_warnings.append(f"SI IUPAC records merge failed: {exc}")
 
-                # ── staged 结构解析：主文未跳过，或主文跳过但 SI 有 records 时执行 ──
+                # Run staged resolution when main extraction is enabled, or when main is skipped but SI has records.
                 if iupac_result.get("records") or not main_iupac_skipped:
-                    # CP-6: staged — 缓存命中则跳过子进程
-                    # 校验条件：staged 输出存在 + parse 签名匹配 + iupac_output_path 在 staged 之后写入
+                    # CP-6: staged resolution; skip the subprocess on a cache hit.
+                    # Validate staged output existence, the parse signature and freshness relative to iupac_output_path.
                     staged_output_path = steps_dir / "final_structure_resolution_from_parse.json"
                     _cached_staged = _load_checkpoint(staged_output_path, ["records"], _parse_sig)
                     _staged_valid = False
                     if _cached_staged is not None and staged_output_path.exists() and iupac_output_path.exists():
-                        # 确保 staged 输出是在 iupac_output_path 最后修改之后创建的
+                        # Ensure staged output was created after the last modification of iupac_output_path.
                         try:
                             _iupac_mtime = iupac_output_path.stat().st_mtime
                             _staged_mtime = staged_output_path.stat().st_mtime
@@ -2167,7 +2104,7 @@ def main() -> int:
                             pass
 
                     if _staged_valid:
-                        # 从缓存加载 staged 结果
+                        # Load staged results from cache.
                         staged_payload = _cached_staged
                         final_structure_path = staged_output_path
                         review_output_path = steps_dir / "human_review_queue_from_parse.json"
@@ -2198,7 +2135,7 @@ def main() -> int:
                         timings_ms["structure_staged"] = round((time.perf_counter() - staged_start) * 1000.0, 3)
                         final_structure_path = staged_final_path
                         review_output_path = staged_review_path
-                        # 为 staged 输出注入 parse 签名（供 CP-6 缓存校验）
+                        # Attach the parse signature to staged output for CP-6 validation.
                         try:
                             _staged_data = json.loads(final_structure_path.read_text(encoding="utf-8"))
                             _staged_data["_parse_signature"] = _parse_sig
@@ -2240,7 +2177,7 @@ def main() -> int:
                     "record_count": 0,
                 }
 
-                # ── 回退抢救: 子进程崩溃时直接从 opsin_resolution_map.json 重建 SMILES ──
+                # Crash recovery: reconstruct SMILES directly from opsin_resolution_map.json if the subprocess fails.
                 opsin_map_path = steps_dir / "opsin_resolution_map.json"
                 if opsin_map_path.exists() and iupac_output_path.exists():
                     try:
@@ -2249,7 +2186,7 @@ def main() -> int:
                         if isinstance(opsin_records, list) and opsin_records:
                             iupac_data = json.loads(iupac_output_path.read_text(encoding="utf-8"))
                             iupac_records = iupac_data.get("records", []) if isinstance(iupac_data, dict) else []
-                            # 构建 compound_id → iupac record 索引
+                            # Build the compound_id -> IUPAC-record index.
                             iupac_by_id: dict[str, dict[str, Any]] = {}
                             for ir in iupac_records:
                                 if not isinstance(ir, dict):
@@ -2327,7 +2264,7 @@ def main() -> int:
     if "llm_smart_rematch" not in timings_ms:
         timings_ms["llm_smart_rematch"] = 0.0
 
-    # ── 中断检查点 2: 结构提取完成后 ──
+    # Interruption checkpoint 2: after structure extraction.
     if _shutdown_requested:
         _save_partial_and_exit(
             out_path=out_path,
@@ -2342,8 +2279,8 @@ def main() -> int:
             interrupted_at="after_structure_extraction",
         )
 
-    # ── 等待活性提取完成（已在 classify 后与结构通路并行启动） ──
-    # CP-4: 线程返回后立即落盘（断点续跑支持）
+    # Wait for activity extraction, which started alongside structure resolution after classification.
+    # CP-4: persist the activity result immediately after the thread returns to support resuming.
     if activity_future is not None:
         activity_payload, activities_raw, activity_elapsed_ms = activity_future.result()
         timings_ms["extract_activity"] = round(activity_elapsed_ms, 3)
@@ -2368,7 +2305,7 @@ def main() -> int:
     name_bindings = extract_name_id_bindings(raw_iupac_records_for_binding)
     merged = merge_records(compounds_raw=compounds_raw, activities_raw=activities_raw, name_bindings=name_bindings)
 
-    # ── LLM 智能重匹配：修复 PDF 字体编码产物导致的结构↔活性错配 ──
+    # LLM rematching repairs PDF font-encoding structure/activity mismatches.
     llm_rematch_diagnostics: dict[str, Any] = {}
     rematch_start = time.perf_counter()
     if llm_client is not None and settings.llm_smart_rematch_enabled:
@@ -2382,13 +2319,13 @@ def main() -> int:
             llm_rematch_diagnostics = {"error": str(exc)}
     timings_ms["llm_smart_rematch"] = round((time.perf_counter() - rematch_start) * 1000.0, 3)
 
-    # ── 消融实验 CP-C: merge_records + smart_rematch 后（staged resolution 全量） ──
+    # Ablation CP-C: after merge_records and smart_rematch, including all staged resolution results.
     ablation_enabled = bool(args.ablation_mode or settings.ablation_mode_enabled)
     if ablation_enabled:
         _export_ablation_checkpoint_full(merged, "CP-C_merged", steps_dir)
 
-    # ── CSV authoritative SMILES override：权威 Compound→SMILES 绑定 ──
-    # 优先于 SMILES backfill，减少 backfill 工作量
+    # Reconcile CSV Compound-to-SMILES bindings with the extracted structures.
+    # Run before SMILES backfill to reduce backfill work.
     csv_smiles_diagnostics: dict[str, Any] = {}
     if source_pdf:
         sample_dir = Path(source_pdf).resolve().parent
@@ -2409,11 +2346,11 @@ def main() -> int:
                 "sample_dir": str(sample_dir.resolve()),
             }
 
-    # ── 消融实验 CP-D: CSV authoritative 覆盖后 ──
+    # Ablation CP-D: after CSV structure reconciliation.
     if ablation_enabled:
         _export_ablation_checkpoint_full(merged, "CP-D_csv_after", steps_dir)
 
-    # ── SMILES backfill: 补全有活性但无 SMILES 的化合物 ──
+    # Backfill SMILES for compounds that have activity but no structure.
     backfill_diagnostics: dict[str, Any] = {}
     backfill_start = time.perf_counter()
     if llm_client is not None and prompt_loader is not None and settings.smiles_backfill_enabled:
@@ -2444,7 +2381,7 @@ def main() -> int:
             structure_warnings.append(f"smiles_backfill failed: {exc}")
     timings_ms["smiles_backfill"] = round((time.perf_counter() - backfill_start) * 1000.0, 3)
 
-    # ── 消融实验 CP-E: SmilesBackfill 后（最终） ──
+    # Ablation CP-E: final snapshot after SmilesBackfill.
     if ablation_enabled:
         _export_ablation_checkpoint_full(merged, "CP-E_backfill_after", steps_dir)
 
@@ -2489,7 +2426,7 @@ def main() -> int:
     final_payload["llm_log_path"] = llm_log_path
     final_payload["activity_diagnostics"] = activity_payload.get("diagnostics", {})
 
-    # ── 精简 activity 输出字段 ──
+    # Compact activity output fields.
     _compact_final_output(final_payload.get("compounds", []))
 
     final_payload["timings_ms"] = {
@@ -2507,7 +2444,7 @@ def main() -> int:
         "total": 0.0,
     }
 
-    # ── 中断检查点 3: 提取全部完成后，最终写入前 ──
+    # Interruption checkpoint 3: after all extraction, before the final write.
     if _shutdown_requested:
         _save_partial_and_exit(
             out_path=out_path,

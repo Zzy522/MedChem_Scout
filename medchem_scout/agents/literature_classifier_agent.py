@@ -13,18 +13,12 @@ from medchem_scout.core.schemas import DocumentBlock
 
 
 class LiteratureClassifierAgent:
-    """文献分类 Agent。
+    """Literature classification agent.
+Extract title, abstract, introduction windows and DOI from layout blocks; identify the journal family; classify article_type with an LLM and rule-based fallback for low confidence; and produce route_decision for downstream extraction."""
 
-    主要职责：
-    1) 从版面块中提取题目/摘要/引言窗口与 DOI；
-    2) 判断期刊家族（jmc / nc / generic）；
-    3) 通过 LLM（低置信时回退规则）输出 article_type；
-    4) 生成下游提取使用的 route_decision。
-    """
-
-    # DOI 与期刊家族识别模式。
+    # DOI and journal-family recognition patterns.
     DOI_RE = re.compile(r"\b10\.\d{4,9}/[-._;()/:A-Z0-9]+\b", re.IGNORECASE)
-    # EJMC 必须排在 JMC 之前，避免 "Eur. J. Med. Chem" 被 JMC_RE 误匹配。
+    # Check EJMC before JMC so JMC_RE does not misclassify Eur. J. Med. Chem.
     EJMC_RE = re.compile(
         r"\bEur\.?\s*J\.?\s*Med\.?\s*Chem\b|European Journal of Medicinal Chemistry",
         re.IGNORECASE,
@@ -33,11 +27,11 @@ class LiteratureClassifierAgent:
     NC_RE = re.compile(r"\bNature\s+Commu(?:nications)?\b|\bNat\.\s*Commun\b", re.IGNORECASE)
     NCB_RE = re.compile(r"\bNature\s+Chemical\s+Biology\b", re.IGNORECASE)
 
-    # 章节窗口识别模式。
+    # Section-window recognition patterns.
     ABSTRACT_RE = re.compile(r"\babstract\b", re.IGNORECASE)
     INTRO_RE = re.compile(r"\bintroduction\b", re.IGNORECASE)
 
-    # 文献类型关键词（规则回退路径使用）。
+    # Article-type keywords used by the rule-based fallback.
     DEGRADER_RE = re.compile(
         r"\b(degrader|degradation|protac|molecular\s+glue|dmax|dc50|ternary\s+complex|e3\s+ligase|\u964d\u89e3\u5242)\b",
         re.IGNORECASE,
@@ -56,20 +50,20 @@ class LiteratureClassifierAgent:
     )
 
     def __init__(self, llm_client: QwenLLMClient | None, prompt_loader: PromptLoader, settings: Settings):
-        """注入依赖：LLM 客户端、Prompt 加载器、配置对象。"""
+        """Inject the LLM client, prompt loader and settings."""
         self.llm_client = llm_client
         self.prompt_loader = prompt_loader
         self.settings = settings
 
     def run(self, blocks: list[DocumentBlock]) -> dict[str, Any]:
-        """主入口：执行分类并返回可路由的结构化结果。"""
+        """Classify the article and return structured routing results."""
         ordered = sorted(blocks, key=lambda b: (b.page_index, b.block_id))
         title_text = self._collect_title(ordered)
         abstract_text = self._collect_section_window(ordered, keyword_re=self.ABSTRACT_RE, max_chars=2600)
         intro_text = self._collect_section_window(ordered, keyword_re=self.INTRO_RE, max_chars=3200)
         doi_text = self._extract_doi(ordered)
 
-        # 检测期刊家族时纳入首页页眉/页脚（刊登期刊名的关键位置）
+        # Include first-page headers and footers when identifying the journal family.
         first_page_text = self._collect_first_page_header(ordered)
         journal_search_text = "\n".join([first_page_text, title_text, abstract_text, intro_text, doi_text])
         journal_family = self._detect_journal_family(journal_search_text)
@@ -79,11 +73,11 @@ class LiteratureClassifierAgent:
         intro_used = False
         first_page_used = False
 
-        # 首次分类低于阈值时，补充引言再分类，提高不确定样本稳定性。
+        # If initial classification is below threshold, add the introduction and retry to stabilize uncertain cases.
         threshold = max(0.0, min(1.0, float(self.settings.classification_intro_threshold)))
         if intro_text and float(first_pass.get("confidence", 0.0) or 0.0) < threshold:
             intro_used = True
-            # 当标题疑似垃圾或无摘要时，用第一页全文作为补充上下文
+            # Use the full first page as extra context when the title is noisy or the abstract is absent.
             effective_title = title_text
             effective_abstract = abstract_text
             if self._is_garbage_title(title_text) or not abstract_text:
@@ -99,7 +93,7 @@ class LiteratureClassifierAgent:
             if float(second_pass.get("confidence", 0.0) or 0.0) >= float(first_pass.get("confidence", 0.0) or 0.0):
                 final_result = dict(second_pass)
 
-        # 当题目和摘要同时缺失，或题目为垃圾且无摘要时，用第一页全文做第三轮 LLM 分类兜底
+        # Use the full first page for a third LLM attempt when both title and abstract are absent, or a noisy title has no abstract.
         if (not title_text or self._is_garbage_title(title_text)) and not abstract_text and self.llm_client is not None and self.settings.dashscope_api_key:
             first_page_full = self._collect_first_page_full(ordered)
             if first_page_full:
@@ -151,12 +145,12 @@ class LiteratureClassifierAgent:
         }
 
     def _classify_article_type(self, title_text: str, abstract_text: str, introduction_text: str) -> dict[str, Any]:
-        """执行一次分类：优先 LLM，失败或低置信时回退规则分类。"""
+        """Attempt LLM classification first; use rules on failure or low confidence."""
         warnings: list[str] = []
         include_intro = bool(introduction_text.strip())
 
         if self.llm_client is not None and self.settings.dashscope_api_key:
-            # 有引言文本时切换到含引言模板。
+            # Switch to the introduction-aware template when introduction text is available.
             prompt_key = "CLASSIFY_LITERATURE_WITH_INTRO_PROMPT" if include_intro else "CLASSIFY_LITERATURE_PROMPT"
             template = self.prompt_loader.get(prompt_key, default=self._default_classifier_prompt(include_intro=include_intro))
             prompt = self._render_template(
@@ -183,7 +177,7 @@ class LiteratureClassifierAgent:
                 )
                 confidence = self._coerce_confidence(response.get("confidence"), fallback=0.0)
 
-                # 仅接受“非 unknown 且高于阈值”的 LLM 结果。
+                # Accept only LLM results that are non-unknown and exceed the threshold.
                 if article_type != "unknown" and confidence >= 0.5:
                     return {
                         "article_type": article_type,
@@ -207,7 +201,7 @@ class LiteratureClassifierAgent:
         }
 
     def _rule_classify(self, text: str) -> tuple[str, float]:
-        """规则分类：基于关键词计数打分，返回标签与置信度。"""
+        """Score keyword counts for rule-based classification and return a label and confidence."""
         source = text or ""
         scores = {
             "degrader": len(self.DEGRADER_RE.findall(source)),
@@ -228,8 +222,8 @@ class LiteratureClassifierAgent:
         return winners[0], confidence
 
     def _collect_title(self, blocks: list[DocumentBlock]) -> str:
-        """提取标题：收集所有 block_type=title 的块拼接后传给 LLM，回退到第一页首行。"""
-        # 第一遍：收集所有 block_type == "title" 的 block
+        """Collect and concatenate title blocks for the LLM, falling back to the first line of page one."""
+        # First pass: collect every block with block_type == title.
         titles: list[str] = []
         for block in blocks:
             text = (block.text or "").strip()
@@ -240,8 +234,8 @@ class LiteratureClassifierAgent:
         if titles:
             return "\n".join(titles)[:400]
 
-        # 回退：取第一页 (page_index == 1) 的第一个有意义的行
-        # 跳过明显的期刊元数据行
+        # Fallback: take the first meaningful line on page_index == 1.
+        # Skip obvious journal metadata lines.
         _NON_TITLE_RE = re.compile(
             r"^\s*(?:Article|Editorial|Review|Perspective|Communication|Letter|"
             r"Nature\s+Commu|Nature\s+Chemical|J\.\s*Med\.\s*Chem|"
@@ -259,11 +253,11 @@ class LiteratureClassifierAgent:
                 stripped = line.strip()
                 if not stripped or _NON_TITLE_RE.search(stripped):
                     continue
-                # 跳过太短的行（<15 chars，通常不是标题）
+                # Skip lines shorter than 15 characters; these are usually not titles.
                 if len(stripped) < 15:
                     continue
                 return stripped[:400]
-            # 所有行都不像标题，回退到第一个非空行
+            # If no line resembles a title, use the first nonempty line.
             for line in text.splitlines():
                 stripped = line.strip()
                 if stripped:
@@ -271,7 +265,7 @@ class LiteratureClassifierAgent:
         return ""
 
     def _collect_section_window(self, blocks: list[DocumentBlock], keyword_re: re.Pattern[str], max_chars: int) -> str:
-        """按关键词抽取章节窗口，并在遇到新标题时截断。"""
+        """Extract keyword-based section windows, stopping at a new heading."""
         for idx, block in enumerate(blocks):
             if block.page_index > 8:
                 continue
@@ -295,17 +289,17 @@ class LiteratureClassifierAgent:
         return ""
 
     def _extract_doi(self, blocks: list[DocumentBlock]) -> str:
-        """在前几页文本中提取 DOI。"""
+        """Extract a DOI from the first few pages."""
         text = "\n".join((b.text or "") for b in blocks if b.page_index <= 6)
         match = self.DOI_RE.search(text)
         return match.group(0).strip() if match else ""
 
     def _collect_first_page_header(self, blocks: list[DocumentBlock]) -> str:
-        """提取首页页眉/页脚文本（期刊名、DOI 等通常位于此处）。"""
+        """Collect first-page header/footer text, where journal names and DOIs often appear."""
         first_page_blocks = [b for b in blocks if b.page_index == 1]
         if not first_page_blocks:
             return ""
-        # 合并首页所有 block 的前 2 行（页眉通常在首行） + 末 2 行（页脚）
+        # Combine the first two and last two lines of each first-page block to include headers and footers.
         parts: list[str] = []
         for block in first_page_blocks:
             text = (block.text or "").strip()
@@ -315,17 +309,14 @@ class LiteratureClassifierAgent:
             if len(lines) <= 4:
                 parts.append(text[:600])
             else:
-                # 前 2 行 + 末 2 行
+                # First two and last two lines
                 parts.append("\n".join(lines[:2]))
                 parts.append("\n".join(lines[-2:]))
         return "\n".join(parts)[:2000]
 
     def _collect_first_page_full(self, blocks: list[DocumentBlock]) -> str:
-        """收集第一页的全部文本内容（OCR 提取题目/摘要失败时的分类兜底）。
-
-        与 _collect_first_page_header 不同，此方法收集首页所有 block 的完整文本，
-        供 LLM 在题目和摘要双双缺失时用于文章类型分类。
-        """
+        """Collect all first-page text when OCR missed the title and abstract.
+Unlike _collect_first_page_header, include complete text from every first-page block for fallback article classification."""
         first_page_blocks = sorted(
             [b for b in blocks if b.page_index == 1],
             key=lambda b: b.block_id,
@@ -339,33 +330,26 @@ class LiteratureClassifierAgent:
 
     @staticmethod
     def _is_garbage_title(title_text: str) -> bool:
-        """检测标题是否为镂空字体产物或元数据垃圾（如 "a r t i c l e i n f o"）。"""
+        """Detect spaced-lettering artifacts or metadata noise in titles, such as a r t i c l e i n f o."""
         text = (title_text or "").strip()
         if not text:
             return True
-        # 去除可能的前缀 "text "
+        # Remove an optional text prefix.
         if text.lower().startswith("text "):
             text = text[5:].strip()
-        # 检测镂空字体模式：单字母+空格重复至少 3 次
+        # Detect spaced lettering: a single letter followed by whitespace repeated at least three times.
         if re.match(r"^(?:[a-z]\s+){3,}[a-z]\s*\d*$", text, re.IGNORECASE):
             return True
-        # 过短（去除 "text " 后不足 20 字符）
+        # Too short: fewer than 20 characters after removing the text prefix.
         if len(text) < 20:
             return True
         return False
 
     def _detect_journal_family(self, text: str) -> str:
-        """识别期刊家族。各正则互斥，精准匹配。
-
-        检测顺序：
-        EJMC → generic（排除，避免被 JMC 误匹配）
-        JMC → jmc（仅限 Journal of Medicinal Chemistry）
-        NCB → ncb（Nature Chemical Biology）
-        NC  → nc（Nature Communications）
-        其余 → generic
-        """
+        """Identify the journal family with mutually exclusive regexes.
+Order: EJMC -> generic to avoid a false JMC match; Journal of Medicinal Chemistry -> jmc; Nature Chemical Biology -> ncb; Nature Communications -> nc; everything else -> generic."""
         src = text or ""
-        # 优先排除 EJMC，否则 "Eur. J. Med. Chem" 会被 JMC_RE 匹配到
+        # Exclude EJMC first, otherwise JMC_RE also matches Eur. J. Med. Chem.
         if self.EJMC_RE.search(src):
             return "generic"
         if self.JMC_RE.search(src):
@@ -376,12 +360,12 @@ class LiteratureClassifierAgent:
             return "nc"
         return "generic"
 
-    # ── 期刊路由 YAML 路径 ──
+    # Journal-route YAML path
     _ROUTES_YAML: Path | None = None
 
     @classmethod
     def _load_journal_routes(cls) -> dict[str, Any]:
-        """延迟加载 journal_routes.yaml，仅首次访问时读取。"""
+        """Load journal_routes.yaml lazily on first access."""
         if cls._ROUTES_YAML is None:
             cls._ROUTES_YAML = Path(__file__).resolve().parents[1] / "config" / "journal_routes.yaml"
         try:
@@ -391,11 +375,8 @@ class LiteratureClassifierAgent:
             return {}
 
     def _build_route_decision(self, journal_family: str, article_type: str) -> dict[str, Any]:
-        """构建路由决策：从 YAML 配置加载期刊专属范围，支持扩展。
-
-        配置优先级：YAML journal_routes.{family} > 硬编码兜底 > 通用默认。
-        文章类型叠加：YAML article_type_overrides.{type}.activity_scope_append。
-        """
+        """Build extensible journal-specific routing from YAML.
+Precedence: YAML journal_routes.{family}, hardcoded fallback, then generic defaults. Add article_type_overrides.{type}.activity_scope_append where applicable."""
         routes_config = self._load_journal_routes()
         journal_routes = routes_config.get("journal_routes", {})
         type_overrides = routes_config.get("article_type_overrides", {})
@@ -404,7 +385,7 @@ class LiteratureClassifierAgent:
         if not isinstance(journal_cfg, dict):
             journal_cfg = {}
 
-        # 默认兜底
+        # Default fallback
         default_structure = ["synthesis", "experimental", "characterization", "supplementary"]
         default_activity = ["results", "table", "figure", "supplementary", "bioactivity"]
 
@@ -418,7 +399,7 @@ class LiteratureClassifierAgent:
             "display_name": str(journal_cfg.get("display_name", "")),
         }
 
-        # 文章类型叠加
+        # Article-type overrides
         override_cfg = type_overrides.get(article_type, {})
         if isinstance(override_cfg, dict):
             append_scopes = override_cfg.get("activity_scope_append", [])
@@ -430,7 +411,7 @@ class LiteratureClassifierAgent:
         return base
 
     def _looks_like_new_heading(self, text: str) -> bool:
-        """粗略判断文本是否为新章节标题，用于窗口截断。"""
+        """Heuristically detect a new section heading for window truncation."""
         line = (text.splitlines()[0] if text else "").strip()
         if not line:
             return False
@@ -443,7 +424,7 @@ class LiteratureClassifierAgent:
         return False
 
     def _normalize_article_type(self, article_type: str) -> str:
-        """标签归一化：兼容同义词/中英文写法，收敛到标准路由标签。"""
+        """Normalize synonyms and English/Chinese labels to standard routing labels."""
         raw = (article_type or "").strip().lower()
         if not raw:
             return "unknown"
@@ -454,7 +435,7 @@ class LiteratureClassifierAgent:
 
     @staticmethod
     def _coerce_confidence(value: Any, fallback: float) -> float:
-        """将置信度安全转换为 [0,1] 浮点值。"""
+        """Safely convert confidence to a float in [0, 1]."""
         try:
             if value is None:
                 return fallback
@@ -466,7 +447,7 @@ class LiteratureClassifierAgent:
 
     @staticmethod
     def _render_template(template: str, mapping: dict[str, Any]) -> str:
-        """简易模板渲染：将 {key} 替换为字段值。"""
+        """Render a simple template by replacing {key} with field values."""
         out = str(template)
         for key, value in mapping.items():
             out = out.replace("{" + key + "}", str(value))
@@ -474,7 +455,7 @@ class LiteratureClassifierAgent:
 
     @staticmethod
     def _default_classifier_prompt(include_intro: bool) -> str:
-        """当 YAML 缺失对应模板时的默认分类提示词。"""
+        """Default classification prompt when the matching YAML template is absent."""
         if include_intro:
             return (
                 "You are a medicinal chemistry literature classifier.\n"

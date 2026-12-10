@@ -19,7 +19,7 @@ class SchemaMappingRequired(ValueError):
 
 def csv_encoding(value='auto'):
     if value not in {'auto', 'utf-8-sig', 'utf-16', 'gb18030', 'cp1252'}:
-        raise ValueError('不支持的CSV编码')
+        raise ValueError('Unsupported CSV encoding')
     return value
 
 
@@ -44,9 +44,9 @@ def read_table(path, encoding='auto'):
         except UnicodeDecodeError:
             continue
     else:
-        raise ValueError(f'{path}: CSV编码无法识别（已尝试{", ".join(encodings)}）。请确认源文件编码，选择Windows-1252等正确编码，或另存为UTF-8 CSV；未忽略或替换任何字节。')
+        raise ValueError(f"{path}: CSV encoding could not be identified (tried {', '.join(encodings)}). Confirm the source encoding, select the correct encoding such as Windows-1252, or save as UTF-8 CSV. No bytes were ignored or replaced.")
     if '\x00' in text:
-        raise ValueError(f'{path}: CSV包含空字节，可能为UTF-16或非CSV文件，请确认编码/格式')
+        raise ValueError(f'{path}: CSV contains null bytes and may be UTF-16 or a non-CSV file; check encoding and format')
     try:
         dialect = csv.Sniffer().sniff(text[:8192], delimiters=',\t;')
     except csv.Error:
@@ -55,11 +55,11 @@ def read_table(path, encoding='auto'):
     headers = reader.fieldnames or []
     norm = lambda s: re.sub(r'[\s_\-]+', '', s).casefold()
     if not headers or len({norm(h) for h in headers}) != len(headers):
-        raise ValueError(f'{path.name}: CSV表头缺失或重复')
+        raise ValueError(f'{path.name}: CSV headers are missing or duplicated')
     rows = []
     for index, row in enumerate(reader, 2):
         if None in row or any(v is None for v in row.values()):
-            raise ValueError(f'{path.name}: 第{index}条记录列数不匹配')
+            raise ValueError(f'{path.name}: Record {index} has an inconsistent column count')
         if any(v.strip() for v in row.values()):
             rows.append((index, row))
     return headers, rows
@@ -67,12 +67,12 @@ def read_table(path, encoding='auto'):
 
 def validate_mapping(mapping, headers):
     if not isinstance(mapping, dict) or mapping.get('status') != 'mapped':
-        raise ValueError('CSV列映射不确定，请人工检查列名和样例')
+        raise ValueError('CSV column mapping is uncertain; inspect headers and samples')
     cols = [mapping.get(k) for k in ('smiles_column', 'id_column', 'name_column')]
     if any(c is not None and (not isinstance(c, str) or c not in headers) for c in cols):
-        raise ValueError('CSV列映射引用不存在的列')
+        raise ValueError('CSV mapping references a nonexistent column')
     if not cols[0] or not (cols[1] or cols[2]) or cols[0] in cols[1:]:
-        raise ValueError('CSV必须有不同的结构列与名称/编号列，不能使用行号')
+        raise ValueError('CSV requires distinct structure and name / ID columns; row numbers cannot be used')
     return dict(zip(('smiles_column', 'id_column', 'name_column'), cols))
 
 
@@ -85,11 +85,11 @@ def read_compounds(path, mapping=None, encoding='auto'):
             h in {'gene', 'geneid', 'genename', 'ensembl', 'expression', 'log2foldchange'} for h in mapped):
         return []  # An expression matrix is not a failed compound mapping.
     if len(mapped) != len(headers):
-        raise ValueError(f'{path.name}: CSV表头重复')
+        raise ValueError(f'{path.name}: Duplicate CSV header')
     def column(aliases):
         found = [mapped[k] for k in aliases if k in mapped]
         if len(found) > 1:
-            raise SchemaMappingRequired(f'{path.name}: 存在多个同义列 {found}，需确认列映射')
+            raise SchemaMappingRequired(f'{path.name}: Multiple synonymous columns: {found}; confirm the column mapping')
         return found[0] if found else None
     if mapping is not None:
         chosen = validate_mapping(mapping, headers)
@@ -99,7 +99,7 @@ def read_compounds(path, mapping=None, encoding='auto'):
         cid = column(['compoundid', 'compoundnumber', 'compoundno', 'compoundno.', 'compound#', 'compound', 'compd.', 'compd', 'cpd', 'id', '编号', '化合物编号'])
         name = column(['name', 'compoundname', '名称', '化合物名称'])
     if not smi or not (cid or name):
-        raise SchemaMappingRequired(f'{path.name}: 结构CSV需 SMILES 及 compound_id 或 Name 列；不能使用行号配对')
+        raise SchemaMappingRequired(f'{path.name}: Structure CSV requires SMILES and compound_id or Name columns; row-position matching is not allowed')
     rows = []
     sha = file_hash(path)
     for index, row in source_rows:
@@ -111,7 +111,7 @@ def read_compounds(path, mapping=None, encoding='auto'):
                      'csv_record': index, 'file_hash': sha, 'raw_row': row,
                      'column_mapping': mapping, 'mapping_method': 'llm' if mapping is not None else 'header_rules'})
     if (mapping is not None or norm(smi) == 'compoundstructure') and not any(r['canonical_smiles'] and (r['compound_id'] or r['name']) for r in rows):
-        raise ValueError(f'{path.name}: 映射列中没有可验证的名称—SMILES记录，请人工检查')
+        raise ValueError(f'{path.name}: No verifiable name–SMILES records in the mapped columns; inspect manually')
     return rows
 
 

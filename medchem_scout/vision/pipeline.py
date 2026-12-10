@@ -115,8 +115,8 @@ def export_article(root, article, figures):
     selected_states = [s for s in states if s['figure_id'] in selection]
     completed = sum(s['status'] == 'complete' for s in selected_states)
     coverage = sum(s['status'] == 'complete' for s in states)
-    progress = (f'本次选择{len(selection)}张，已完成{completed}张；全文已处理{coverage}/{len(figures)}张'
-                if selection_record is not None else f'全文已处理{coverage}/{len(figures)}张；尚未选择本次任务')
+    progress = (f'Selected this run: {len(selection)} images; completed: {completed}; processed across the article: {coverage}/{len(figures)} images'
+                if selection_record is not None else f'Processed across the article: {coverage}/{len(figures)} images; none selected for this run')
     exported = []
     for row in rows.values():
         result = {key: row.get(key, '') for key in COLUMNS}
@@ -129,7 +129,7 @@ def export_article(root, article, figures):
             result[f'WB_Activity_{i}'] = '\n'.join(entry['descriptions'])
         notes = row['_notes'][:]
         if len(wb) > 4:
-            notes.append(f'共关联{len(wb)}张WB，CSV展示前4张；其余请查看复核页面或原文')
+            notes.append(f'Linked {len(wb)} WB images; CSV shows the first four. See the review page or source for the rest.')
         result['ImageExtractionStatus'] = progress
         result['ImageReviewNotes'] = ';'.join(dict.fromkeys(notes))
         result['ReviewNotes'] = ';'.join(dict.fromkeys(notes))
@@ -146,17 +146,17 @@ def export_article(root, article, figures):
 
 def review(root, article, figures, observations, states):
     esc = html.escape
-    parts = ['<!doctype html><meta charset="utf-8"><title>图片提取复核</title>',
+    parts = ['<!doctype html><html lang="en"><meta charset="utf-8"><title>Image extraction review</title>',
              '<style>body{font:16px system-ui;max-width:1400px;margin:32px auto;padding:0 20px} '
              'img{max-width:100%;max-height:850px;object-fit:contain}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f6f8;padding:16px}'
              'section{border-top:1px solid #bbb;margin-top:32px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:24px}</style>',
-             '<h1>' + esc(article['name']) + '：图片提取复核</h1>',
+             '<h1>' + esc(article['name']) + ': Image extraction review</h1>',
              '<p><a href="compound_figure_links.json">化合物关联</a> · <a href="observations.json">全部实验观察</a> · '
              '<a href="compounds.json">化合物别名表</a> · <a href="logs/llm.jsonl">调用日志</a></p>']
     for figure, state in zip(figures, states):
-        parts.append('<section><h2>' + esc(figure['figure_id']) + ' · 第' + str(figure['page']) + '页 · ' + esc(state['status']) + '</h2>')
+        parts.append('<section><h2>' + esc(figure['figure_id']) + ' · Page ' + str(figure['page']) + ' · ' + esc(state['status']) + '</h2>')
         parts.append('<div class="pair"><div><a href="' + quote(figure['source']) + '"><img src="' + quote(figure['source']) + '"></a></div><div>')
-        parts.append('<details><summary>发送上下文候选</summary><pre>' + esc(json.dumps(figure, ensure_ascii=False, indent=2)) + '</pre></details>')
+        parts.append('<details><summary>Context candidates sent</summary><pre>' + esc(json.dumps(figure, ensure_ascii=False, indent=2)) + '</pre></details>')
         if state.get('error'):
             parts.append('<pre>' + esc(state['error']) + '</pre>')
         for observation in observations:
@@ -167,7 +167,7 @@ def review(root, article, figures, observations, states):
                     parts.append('<p><strong>' + esc(match['label']) + '</strong>：' + esc(description(match)) + '</p>')
                 parts.append('<pre>' + esc(json.dumps(observation, ensure_ascii=False, indent=2)) + '</pre>')
         parts.append('</div></div></section>')
-    parts.append('<section><h2>原始请求与响应（含历史调用）</h2>')
+    parts.append('<section><h2>Raw requests and responses (including history)</h2>')
     for request_path in sorted((root / 'logs' / 'requests').glob('*.json')):
         request = read_json(request_path, {})
         response = root / 'logs' / 'responses' / request_path.name
@@ -176,7 +176,7 @@ def review(root, article, figures, observations, states):
         parts.append('<details><summary>' + esc(str(request.get('stage', '')) + ' · ' + request_path.stem) + '</summary>')
         parts.append('<pre>' + esc(json.dumps(request, ensure_ascii=False, indent=2)) + '</pre>')
         for image in request.get('images', []):
-            parts.append('<a href="' + quote(image['path']) + '">实际发送图片</a> ')
+            parts.append('<a href="' + quote(image['path']) + '">Image actually sent</a> ')
         parts.append('<pre>' + esc(json.dumps(read_json(response, {}), ensure_ascii=False, indent=2)) + '</pre></details>')
     parts.append('</section>')
     atomic_bytes(root / 'review.html', '\n'.join(parts).encode('utf-8'))
@@ -193,7 +193,7 @@ def export_all(output, manifest):
     writer.writeheader()
     writer.writerows(rows)
     atomic_bytes(output / 'results.csv', stream.getvalue().encode('utf-8-sig'))
-    links = ['<!doctype html><meta charset="utf-8"><h1>图片提取测试</h1><a href="results.csv">下载 CSV</a><ul>']
+    links = ['<!doctype html><html lang="en"><meta charset="utf-8"><h1>Image extraction test</h1><a href="results.csv">Download CSV</a><ul>']
     for article in manifest['articles']:
         label = html.escape(article['name'])
         if article['status'] == 'prepared':
@@ -206,18 +206,18 @@ def extract(output, client, articles=None, figures=None, limit=None, force=False
     output = Path(output).resolve()
     manifest = read_json(output / 'manifest.json')
     if not manifest:
-        raise ValueError('请先运行prepare生成manifest.json')
+        raise ValueError('Run prepare first to generate manifest.json')
     selected = set(articles or [])
     known = {s for a in manifest['articles'] for s in (a['name'], a['id'])}
     if selected - known:
-        raise ValueError('文章不存在: ' + ', '.join(selected-known))
+        raise ValueError('Article does not exist: ' + ', '.join(selected-known))
     agent = FigureExtractorAgent(client, instruction)
     count, errors = 0, []
     for article in manifest['articles']:
         if selected and article['name'] not in selected and article['id'] not in selected:
             continue
         if article['status'] != 'prepared':
-            errors.append(article['name'] + ': 缺少已解析缓存')
+            errors.append(article['name'] + ': Existing parse cache is missing')
             continue
         root = output / article['folder']
         inventory = read_json(root / 'figures.json', [])
@@ -225,7 +225,7 @@ def extract(output, client, articles=None, figures=None, limit=None, force=False
         selected_figures = set(figures or [])
         missing = selected_figures - {f['figure_id'] for f in inventory}
         if missing:
-            errors.append(article['name'] + ': 图片ID不存在: ' + ', '.join(sorted(missing)))
+            errors.append(article['name'] + ': Unknown image ID: ' + ', '.join(sorted(missing)))
         chosen = [f for f in inventory if not selected_figures or f['figure_id'] in selected_figures]
         if retry_failed:
             chosen = [f for f in chosen if read_json(root / 'results' / (f['figure_id'] + '.json'), {}).get('status') == 'error']
@@ -237,7 +237,7 @@ def extract(output, client, articles=None, figures=None, limit=None, force=False
                 return None
             if progress:
                 progress(article, figure, 'running')
-            print(f"[{article['name']}] {figure['figure_id']}: 提取与裁剪复核", flush=True)
+            print(f"[{article['name']}] {figure['figure_id']}: Extraction and crop review", flush=True)
             try:
                 state = agent.run(article, root, figure, compounds, force)
             except InterruptedError:

@@ -73,16 +73,16 @@ class ActivityExtractorAgent:
         "agonist": ["primary_target", "ec50", "emax_activation", "kd", "other_targets", "pk"],
         "unknown": ["target", "metric_name", "value", "unit", "context", "page_index"],
     }
-    # PK/ADME 字段是化合物级别的药代动力学数据，不绑定特定靶点。
-    # 后处理时这些字段的 target 设为空，避免与靶点捆绑。
+    # PK/ADME fields describe compound-level pharmacokinetics rather than a specific target.
+    # Clear target for these fields during post-processing to avoid target-specific binding.
     PK_FIELDS = frozenset({
         "pk", "pk_iv", "pk_po", "pk_sc", "pk_ip", "pk_ig",
         "adme", "pharmacokinetics", "pharmacokinetic",
     })
-    # 非指标字段（元数据列），在字段展开为 ActivityRecord 时应跳过。
-    # 注意: other_targets 不在此集合内——它可能携带次级靶点的结构化活性
-    # 数据（如 "BRD4: DC50=0.245 µM, Emax=26%; BRD7: DC50>10 µM, Emax=71%"），
-    # 需作为一条独立 ActivityRecord 输出（保留整段文本，不拆分、不提取数值）。
+    # Skip metadata columns when expanding fields into ActivityRecord objects.
+    # other_targets is intentionally excluded: it may contain structured secondary-target activity
+    # such as BRD4: DC50=0.245 uM, Emax=26%; BRD7: DC50>10 uM, Emax=71%,
+    # which must be emitted as a separate ActivityRecord, retaining the full text without splitting or numeric extraction.
     NON_METRIC_FIELDS = frozenset({
         "compound_id", "compound_name", "page_index",
         "context", "target", "primary_target", "secondary_target",
@@ -252,8 +252,8 @@ class ActivityExtractorAgent:
         if not assembled_text:
             return None
 
-        # 表格强化：将所有表格的结构化摘要作为独立字段注入 prompt，
-        # 强制 LLM 逐表核对完整性，避免表格数据被段落淹没而遗漏。
+        # Table enhancement injects structured summaries of all tables into a separate prompt field
+        # and requires the LLM to check each table, preventing prose from obscuring table data.
         tables_digest = ""
         if bool(self.settings.activity_table_boost):
             tables_digest = self._build_tables_digest(blocks)
@@ -409,12 +409,8 @@ class ActivityExtractorAgent:
         blocks: list[DocumentBlock],
         max_chars: int = 30000,
     ) -> str:
-        """提取所有 table block 的结构化内容，用于 prompt 末尾强化。
-
-        与 _build_full_document_text 中的表格处理保持一致：
-        始终将 HTML 表格转为 CSV（含转置检测），用 [TABLE_START]/[TABLE_END]
-        标记包裹，避免原始 HTML（含 <img> 等噪声）干扰 LLM 解析。
-        """
+        """Extract structured content from all table blocks for prompt enhancement.
+Match _build_full_document_text: convert HTML to CSV with transposition detection, wrap in [TABLE_START]/[TABLE_END], and avoid raw HTML/image noise."""
         digest_parts: list[str] = []
         table_idx = 0
         total_chars = 0
@@ -429,11 +425,11 @@ class ActivityExtractorAgent:
 
             table_idx += 1
 
-            # 清理 OCR 噪声：图片路径与 equation_inline 标记（与正文处理一致）
+            # Remove OCR noise: image paths and equation_inline markers, as in main-text processing.
             clean = re.sub(r"\bimages?/\S+\.(?:jpg|png|jpeg|webp)\b", "", text, flags=re.IGNORECASE)
             clean = re.sub(r"\bequation_inline\b", "", clean, flags=re.IGNORECASE)
 
-            # 提取标题/说明：去掉 HTML 表格、complex/simple_table 标记、text 标记
+            # Extract headings and descriptions by removing HTML tables, complex/simple_table markers and text markers.
             title = clean
             title = re.sub(r"<table>.*?</table>", "", title, flags=re.DOTALL)
             title = re.sub(r"\s*complex_table\s*\d+\s*$", "", title)
@@ -441,7 +437,7 @@ class ActivityExtractorAgent:
             title = re.sub(r"(?i)\btext\b", " ", title)
             title = re.sub(r"\s+", " ", title).strip()
 
-            # 始终走 HTML→CSV 转换（与正文 _build_full_document_text 一致）
+            # Always convert HTML to CSV, consistent with _build_full_document_text.
             table_content = ""
             table_start = clean.lower().find("<table")
             table_end = clean.lower().rfind("</table>")
@@ -450,7 +446,7 @@ class ActivityExtractorAgent:
                 rows = self._html_table_to_rows(html_part)
                 if len(rows) > 1:
                     csv_text = self._rows_to_csv(rows)
-                    # 检测并转换转置表格（化合物作为列 → 行）
+                    # Detect and transpose tables whose compounds are columns rather than rows.
                     csv_text = self._normalize_transposed_csv(csv_text)
                     table_content = f"[TABLE_START]\n{csv_text}\n[TABLE_END]"
 
@@ -1013,14 +1009,14 @@ class ActivityExtractorAgent:
         if compact is not None:
             return self._dedupe_records(compact)
 
-        # ── 处理 activities 数组元素包含 columns+rows 或 wide-schema 的情况 ──
-        # LLM 可能返回 [{columns:..., rows:...}] 或 [{compound_id:..., primary_target:..., ec50:...}]
-        # 被 _parse_json 包装后 columns/rows 不在顶层，需在此处检测并路由到正确的解析器
+        # Handle activities arrays containing columns+rows or wide-schema objects.
+        # The LLM may return [{columns:..., rows:...}] or [{compound_id:..., primary_target:..., ec50:...}].
+        # After _parse_json wraps the result, columns/rows are not top-level; detect and route them here.
         activities_list = payload.get("activities", [])
         if isinstance(activities_list, list) and activities_list:
             first = activities_list[0] if activities_list else None
             if isinstance(first, dict):
-                # 情况 A: activities[0] 内含 columns+rows
+                # Case A: activities[0] contains columns+rows.
                 if "columns" in first and "rows" in first:
                     result = self._records_from_columns_rows(
                         columns=first.get("columns"),
@@ -1029,8 +1025,8 @@ class ActivityExtractorAgent:
                     )
                     if result is not None:
                         return self._dedupe_records(result)
-                # 情况 B: activities 元素是 wide-schema 平铺 dict
-                # （如 Sample 1: compound_id/primary_target/ec50/emax_activation/...）
+                # Case B: activities elements are flat wide-schema dictionaries.
+                # For example, Sample 1 uses compound_id/primary_target/ec50/emax_activation/....
                 wide_keys = {
                     "primary_target", "ec50", "emax_activation",
                     "ic50_biochemical", "ic50_cellular", "dc50", "dmax", "ki", "kd",
@@ -1055,7 +1051,7 @@ class ActivityExtractorAgent:
                     )
 
         out: list[ActivityRecord] = []
-        rows = activities_list  # 复用已取出的列表
+        rows = activities_list  # Reuse the extracted list.
         for row in rows if isinstance(rows, list) else []:
             if not isinstance(row, dict):
                 continue
@@ -1095,9 +1091,9 @@ class ActivityExtractorAgent:
                 )
             )
 
-        # ── 兜底：LLM 输出了带键名的对象（非 columns/rows 标准格式）──
-        # 例如：{"compound_id": "12", "primary_target": "SYK", "ic50_biochemical": "20.8 nM", ...}
-        # 或顶层 dict 本身就包含 activity 字段
+        # Fallback for keyed LLM objects outside the standard columns/rows format.
+        # Example: compound_id=12, primary_target=SYK, ic50_biochemical=20.8 nM, ....
+        # The top-level dictionary may itself contain activity fields.
         if not out:
             activity_hint_keys = {
                 "compound_id", "compound_name", "primary_target",
@@ -1111,14 +1107,8 @@ class ActivityExtractorAgent:
 
     @staticmethod
     def _records_from_flat_dict(payload: dict[str, Any], block: DocumentBlock) -> list[ActivityRecord]:
-        """从 LLM 输出的单个 {key:val} 对象中解析出 ActivityRecord 列表。
-
-        支持两种形式：
-          A. 单个化合物对象：{"compound_id":"12","primary_target":"SYK","ic50_biochemical":"20.8 nM",...}
-          B. 数组中已被 _parse_json 包装为 {"activities": [...]}（上游已处理）
-
-        此处处理的是顶层 payload 自身即为活动记录的情况。
-        """
+        """Parse a single keyed LLM object into ActivityRecord objects.
+Support a compound object with fields such as compound_id=12, primary_target=SYK and ic50_biochemical=20.8 nM. Arrays wrapped as activities by _parse_json are handled upstream. This method handles a top-level payload that is itself an activity record."""
         records: list[ActivityRecord] = []
         compound_id = str(payload.get("compound_id", "") or "").strip()
         compound_name = str(payload.get("compound_name", "") or "").strip()
@@ -1134,7 +1124,7 @@ class ActivityExtractorAgent:
             except Exception:
                 pass
 
-        # 非指标字段（元数据列）
+        # Non-metric metadata fields
         non_metric = ActivityExtractorAgent.NON_METRIC_FIELDS
 
         for key, value in payload.items():
@@ -1149,7 +1139,7 @@ class ActivityExtractorAgent:
             if raw == "":
                 continue
 
-            # other_targets 保留为一整条文本记录（同 columns_rows_wide 路径行为）。
+            # Retain other_targets as one text record, consistent with columns_rows_wide.
             if field_l == "other_targets":
                 records.append(ActivityRecord(
                     header="other_targets",
@@ -1167,11 +1157,11 @@ class ActivityExtractorAgent:
                 ))
                 continue
 
-            # 确定 target
+            # Determine the target.
             target = str(payload.get("primary_target", "") or payload.get("target", "") or "").strip()
             metric_name = field_l
             if field_l in ActivityExtractorAgent.PK_FIELDS:
-                target = ""  # PK 是化合物级别数据，不绑定靶点
+                target = ""  # PK data are compound-level and are not bound to a target.
             if field_l.startswith("secondary_"):
                 metric_name = field_l.replace("secondary_", "", 1)
                 target = str(payload.get("secondary_target", "") or target or "").strip()
@@ -1191,7 +1181,7 @@ class ActivityExtractorAgent:
                 notes="flat_dict_fallback",
             ))
 
-        # 如果所有活性列为空，至少输出一行（含 compound + target）
+        # If all activity columns are empty, emit at least one compound/target row.
         if not records and (compound_id or compound_name):
             target_info = str(payload.get("primary_target", "") or payload.get("target", "") or "").strip()
             records.append(ActivityRecord(
@@ -1321,9 +1311,9 @@ class ActivityExtractorAgent:
                 if raw == "":
                     continue
 
-                # other_targets 可能含次级靶点的结构化活性数据（如
+                # other_targets may contain structured secondary-target activity data, for example:
                 # "BRD4: DC50=0.245 µM, Emax=26%; BRD7: DC50>10 µM, Emax=71%"）。
-                # 按需求保留为一整条文本记录，不拆分、不提取数值，避免误抽数字。
+                # Preserve it as one text record without splitting or extracting numbers, avoiding false numeric extraction.
                 if field_l == "other_targets":
                     out.append(
                         ActivityRecord(
@@ -1349,12 +1339,12 @@ class ActivityExtractorAgent:
                 target = primary_target
                 metric_name = field_l
                 if field_l in self.PK_FIELDS:
-                    target = ""  # PK 是化合物级别数据，不绑定靶点
+                    target = ""  # PK data are compound-level and are not bound to a target.
                 if field_l.startswith("secondary_"):
                     metric_name = field_l.replace("secondary_", "", 1)
-                    # 多靶点 selectivity panel 分号合并格式拆分。
-                    # secondary_* 字段仅存在于 DUALTARGET 的 columns schema，
-                    # 因此该拆分天然只在 DUALTARGET 触发，INHIBITOR 不会进入此分支。
+                    # Split semicolon-joined multi-target selectivity panels.
+                    # secondary_* fields occur only in the DUALTARGET columns schema,
+                    # so this split applies only to DUALTARGET; INHIBITOR never enters this branch.
                     sec_targets = [t.strip() for t in secondary_target.split(";") if t.strip()]
                     sec_values = [v.strip() for v in raw.split(";")]
                     if len(sec_targets) > 1 and len(sec_values) > 1:
@@ -1404,11 +1394,11 @@ class ActivityExtractorAgent:
                 )
                 row_had_metrics = True
 
-            # 兜底：当 compound_id 或 compound_name 存在但当前行的所有活性列为空时，
-            # 仍创建一条仅含 compound + target + recruiting_protein 的记录。
-            # 使用 row_had_metrics 而非全局 out，确保每一行独立判断。
-            # 注意：LLM 有时会把名称放在 compound_name 列而 compound_id 为空（如 TMX-4116），
-            # 因此条件须同时检查两者。
+            # Fallback when compound_id or compound_name exists but all activity columns in the row are empty:
+            # still create a record containing compound, target and recruiting_protein.
+            # Use row_had_metrics rather than global out so each row is assessed independently.
+            # The LLM sometimes puts a name such as TMX-4116 in compound_name while leaving compound_id empty,
+            # so the condition must check both fields.
             if not row_had_metrics and (compound_id or compound_name):
                 extra_info_parts: list[str] = []
                 recruiting = str(mapped.get("recruiting_protein", "") or "").strip()
@@ -1423,7 +1413,7 @@ class ActivityExtractorAgent:
                 note_parts = ["target_only"]
                 if extra_info_parts:
                     note_parts.append("; ".join(extra_info_parts))
-                # 如果 compound_id 为空，用 compound_name 作为 compound_id
+                # Use compound_name as compound_id when the latter is empty.
                 effective_cid = compound_id if compound_id else compound_name
                 out.append(
                     ActivityRecord(

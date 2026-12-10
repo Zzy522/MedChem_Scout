@@ -126,7 +126,7 @@ class VisionTests(unittest.TestCase):
             self.assertEqual(rows[0]['WB_1'], rows[1]['WB_1'])
             self.assertEqual(rows[0]['WB_id_1'], '7')
             self.assertEqual(rows[0]['CompoundName'], 'Ponatinib')
-            self.assertIn('6张WB', rows[0]['ReviewNotes'])
+            self.assertIn('6 WB images', rows[0]['ReviewNotes'])
             self.assertEqual(len(list((work / 'WB').glob('*.png'))), 6)
             self.assertEqual(rows, export_article(work, article, figures))
             self.assertEqual(len(read_json(work / 'compound_figure_links.json')), 12)

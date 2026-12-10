@@ -1,14 +1,10 @@
-"""
-从 main_final_output_from_parse.json 导出三类 CSV（纯离线，无 LLM）：
-
-  1. compounds_smiles.csv    — 化合物-SMILES     （每个化合物一行）
-  2. compounds_activity.csv  — 化合物-活性        （每条活性行一行）
-  3. compounds_merged.csv    — 化合物-SMILES-活性 （每条活性行一行+SMILES；无活性化合物补空行）
-
-用法：
-  python auxiliary_scripts/export_compounds_csv.py --input-root <批量输出根目录> --output-dir <导出目录>
-  python auxiliary_scripts/export_compounds_csv.py --input-root <...> --output-dir <...> --only smiles   # 只导一类
-"""
+"""Export three CSV views from main_final_output_from_parse.json without LLM calls.
+compounds_smiles.csv: one compound/SMILES row per compound.
+compounds_activity.csv: one row per activity.
+compounds_merged.csv: activity rows with SMILES, including empty rows for compounds without activity.
+Usage:
+  python auxiliary_scripts/export_compounds_csv.py --input-root <batch-output-root> --output-dir <export-directory>
+  python auxiliary_scripts/export_compounds_csv.py --input-root <...> --output-dir <...> --only smiles"""
 from __future__ import annotations
 
 import argparse
@@ -39,7 +35,7 @@ def _clean(v: Any) -> str:
 
 
 def load_samples(input_root: Path) -> list[tuple[str, Path]]:
-    """返回 [(sample_id, final_json_path)]。支持批量根目录，也支持直接指向单样本目录。"""
+    """Return (sample_id, final_json_path) pairs from a batch root or a single sample directory."""
     direct = input_root / "main_final_output_from_parse.json"
     if direct.exists():
         return [(input_root.name, direct)]
@@ -107,7 +103,7 @@ def export_sample(sample_id: str, final_json: Path) -> tuple[list, list, list]:
                 activity_rows.append(arow)
                 merged_rows.append({**base, **arow})
         else:
-            # 无活性化合物：merged 中保留一行（活性字段留空），保证 SMILES 覆盖完整
+            # Keep one merged row with empty activity fields for compounds without activity, preserving SMILES coverage.
             empty_act = {k: "" for k in ACTIVITY_FIELDS if k not in base}
             merged_rows.append({**base, **empty_act})
 

@@ -1,14 +1,14 @@
 # ──────────────────────────────────────────────────────────
-#  期刊路由配置（可扩展）
+# Extensible journal routing configuration
 #  ──────────────────────────────────────────────────────────
-#  用途：根据期刊家族，定制 IUPAC 结构提取范围和活性提取范围。
-#  规则说明：
-#    structure_scope — 优先搜索 IUPAC 名称的章节/区域。
-#    activity_scope  — 优先搜索活性数据的章节/区域。
-#    iupac_blocks_route — JMC 特有：自动裁剪到 EXPERIMENTAL SECTION 止。
-#  添加新期刊：
-#    在对应 journal_family 下新增一条即可。
-#    例如 ACS Chemical Biology:
+# Purpose: customize IUPAC structure and activity extraction scopes by journal family.
+# Rules:
+# structure_scope: sections/regions searched first for IUPAC names.
+# activity_scope: sections/regions searched first for activity data.
+# iupac_blocks_route: JMC-specific trimming at the EXPERIMENTAL SECTION boundary.
+# To add a journal:
+# Add an entry under the corresponding journal_family.
+# For example, ACS Chemical Biology:
 #      acs_chem_biol:
 #        display_name: "ACS Chemical Biology"
 #        structure_scope: [...]
@@ -29,7 +29,7 @@ journal_routes:
       - "figure"
       - "supplementary"
       - "bioassay"
-    # JMC 专属：从 EXPERIMENTAL SECTION 开始裁剪，到停止标题截止
+    # JMC-specific: start at EXPERIMENTAL SECTION and trim at a stop heading.
     iupac_route_slice: "experimental_section_first"
 
   nc:
@@ -44,7 +44,7 @@ journal_routes:
       - "figure"
       - "supplementary"
       - "assay"
-    # Nature 系列：IUPAC 通常在 SI 中，主文只扫 overview
+    # Nature journals usually place IUPAC names in SI; scan only the overview in the main article.
     iupac_route_slice: "supplementary_first"
 
   ncb:
@@ -59,11 +59,11 @@ journal_routes:
       - "figure"
       - "supplementary"
       - "assay"
-    # NCB 专属：
-    #   noise_headings  — 逐节过滤（仅删除该节，不截断后续内容）
-    #     例：References 删除后，后续 Additional Information / Extended Data Fig 仍保留
-    #   hard_stop_headings — 硬截断（该节及之后全部不传入 LLM）
-    #     经验表明 nature portfolio / Reporting Summary 之后仅有元信息
+    # NCB-specific:
+    # noise_headings: remove only the matching section without truncating later content.
+    # For example, retain Additional Information / Extended Data Fig after removing References.
+    # hard_stop_headings: exclude the matching section and all following content from the LLM.
+    # Experience suggests that only metadata follow nature portfolio / Reporting Summary.
     iupac_route_slice: "supplementary_first"
     noise_headings:
       - "METHODS"
@@ -94,8 +94,8 @@ journal_routes:
     iupac_route_slice: "default"
 
 # ──────────────────────────────────────────────────────────
-#  文章类型路由调整（叠加在 journal 路由之上）
-#  当 article_type 为 dualtarget 时，扩展 activity_scope。
+# Article-type routing adjustments layered over journal routing.
+# Extend activity_scope for dualtarget articles.
 # ──────────────────────────────────────────────────────────
 
 article_type_overrides:

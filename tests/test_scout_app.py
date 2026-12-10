@@ -87,7 +87,7 @@ def test_real_demo_process_export_resume_and_no_credentials_in_snapshots(tmp_pat
     assert 'test-private-credential' not in json.dumps(state)
     for p in root.rglob('*.json'):assert 'test-private-credential' not in p.read_text(encoding='utf-8')
     manager.resume(id);resumed=wait();assert resumed['status']=='completed'
-    assert all(t['stage']=='复用已完成结果' for t in resumed['tasks'].values())
+    assert all(t['stage']=='Reusing completed results' for t in resumed['tasks'].values())
     assert read_json(root/read_json(root/'export_manifest.json')['files']['knowledge.json'])['compounds']==data['compounds']
     with pytest.raises(ValueError):manager.trace(id,'../../.private/'+id+'.json')
 

@@ -71,8 +71,15 @@ class CompoundRecord(BaseModel):
     verification: Verification = Field(default_factory=Verification)
     activities: List[ActivityRecord] = Field(default_factory=list)
     remarks: str = ""
-    # IUPAC 来源标记: main / si / both / ""（仅出现在主文 / 仅出现在 SI / 两者都有）
-    iupac_source: str = ""    structure_candidates: List[Dict[str, Any]] = Field(default_factory=list)    structure_resolution_history: List[Dict[str, Any]] = Field(default_factory=list)    smiles_by_source: Dict[str, Any] = Field(default_factory=dict)    smiles_before_csv: str = ""    smiles_status: str = ""    verification_before_csv: Dict[str, Any] = Field(default_factory=dict)    review_flags: List[str] = Field(default_factory=list)
+    # IUPAC provenance: main / si / both / empty, indicating which documents contain the name.
+    iupac_source: str = ""
+    structure_candidates: List[Dict[str, Any]] = Field(default_factory=list)
+    structure_resolution_history: List[Dict[str, Any]] = Field(default_factory=list)
+    smiles_by_source: Dict[str, Any] = Field(default_factory=dict)
+    smiles_before_csv: str = ""
+    smiles_status: str = ""
+    verification_before_csv: Dict[str, Any] = Field(default_factory=dict)
+    review_flags: List[str] = Field(default_factory=list)
 
 
 class StepTraceRecord(BaseModel):

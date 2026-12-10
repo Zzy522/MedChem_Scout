@@ -303,10 +303,10 @@ def build_workflow(
             doc_blocks = [DocumentBlock.model_validate(b) for b in blocks]
             journal_family = state.get("journal_family", "generic")
 
-            # 全局噪声过滤（References / Data Availability，所有期刊通用）
+            # Global noise filtering for References / Data Availability across all journals.
             doc_blocks = filter_universal_noise(doc_blocks)
 
-            # NCB 专属：逐节过滤 + 硬截断
+            # NCB-specific section filtering and hard truncation.
             if journal_family == "ncb":
                 doc_blocks = crop_ncb_blocks(doc_blocks)
                 logger.info("ncb_page_scope_crop: %d→%d blocks", len(blocks), len(doc_blocks))
@@ -379,12 +379,12 @@ def build_workflow(
         )
 
         def _prepare_bind_context():
-            """准备 bind 节点上下文：加载 blocks、过滤噪声、构建目录、路由 IUPAC 块。（原 L372–410）"""
+            """Prepare bind-node context: load blocks, filter noise, build the index and route IUPAC blocks; formerly lines 372-410."""
             blocks = state.get("layout_blocks", [])
             doc_blocks = [DocumentBlock.model_validate(b) for b in blocks]
             journal_family = state.get("journal_family", "generic")
 
-            # 全局噪声过滤（References / Data Availability，所有期刊通用）
+            # Global noise filtering for References / Data Availability across all journals.
             doc_blocks = filter_universal_noise(doc_blocks)
             run_dir = Path(state["run_dir"])
             steps_dir = run_dir / "steps"
@@ -435,7 +435,7 @@ def build_workflow(
         def _run_main_iupac_extraction(
             iupac_blocks, iupac_pages, iupac_output_path, steps_dir, run_dir
         ):
-            """执行主文 IUPAC 提取（原 L412–438）。"""
+            """Extract main-document IUPAC names; formerly lines 412-438."""
             if llm_client is None or prompt_loader is None:
                 raise RuntimeError("LLM client or prompt loader unavailable")
             llm_client.set_log_context(
@@ -458,7 +458,7 @@ def build_workflow(
                 page_filter=iupac_pages,
                 settings=settings,
             )
-            # 保存原始记录用于后续 compound_page_map 构建（pre-consolidation）
+            # Retain pre-consolidation records for building compound_page_map later.
             raw_main_records = list(iupac_result.get("records", []))
             iupac_result, consolidate_stats = consolidate_iupac_records(iupac_result)
             iupac_output_path.write_text(
@@ -469,7 +469,7 @@ def build_workflow(
         def _run_si_iupac_extraction(
             iupac_result, consolidate_stats, iupac_output_path, steps_dir, run_dir
         ):
-            """执行 SI IUPAC 提取并合并到主文结果（原 L439–519）。"""
+            """Extract SI IUPAC names and merge them into main-document results; formerly lines 439-519."""
             si_iupac_pages_export: set[int] = set()
             warnings: list[str] = []
             raw_si_records: list[dict[str, Any]] = []
@@ -488,7 +488,7 @@ def build_workflow(
                 )
                 si_doc_blocks = [DocumentBlock.model_validate(b) for b in si_blocks_cfg]
 
-                # ① 对 SI 运行 page_scope，获取 SI 中的 IUPAC 页码
+                # 1. Run page_scope on SI to identify its IUPAC pages.
                 si_page_index = build_page_index(si_doc_blocks, max_excerpt_chars=800)
                 si_total = si_page_index.get("total_pages", 0)
                 si_pages_list = si_page_index.get("pages", [])
@@ -499,7 +499,7 @@ def build_workflow(
                 )
                 si_scope_result = si_scope_agent.run(pages=si_pages_list, total_pages=si_total)
 
-                # 持久化 SI page_scope 结果供审计
+                # Persist SI page_scope results for auditing.
                 si_steps_dir = run_dir / "si_steps"
                 si_steps_dir.mkdir(parents=True, exist_ok=True)
                 (si_steps_dir / "si_page_index.json").write_text(
@@ -523,7 +523,7 @@ def build_workflow(
                     else:
                         si_iupac_pages_export = set(range(1, si_total + 1)) if si_total > 0 else set()
 
-                # ② 过滤 SI blocks 到 IUPAC 页码，提取 IUPAC
+                # 2. Filter SI blocks to the IUPAC pages and extract IUPAC names.
                 si_iupac_blocks = [
                     b for b in si_doc_blocks if (b.page_index or 0) in si_iupac_pages_export
                 ]
@@ -549,16 +549,16 @@ def build_workflow(
                         if isinstance(si_iupac_result, dict)
                         else []
                     )
-                    # 保存 SI 原始记录用于后续 compound_page_map 构建
+                    # Retain original SI records for building compound_page_map later.
                     raw_si_records = list(si_records)
-                    # ③ 合并 SI IUPAC 记录到主文结果
+                    # 3. Merge SI IUPAC records into the main-article results.
                     existing_records = iupac_result.get("records", [])
                     new_records = existing_records + si_records
                     iupac_result["records"] = new_records
                     iupac_result["warnings"] = list(iupac_result.get("warnings", [])) + [
                         f"si_iupac: extracted {len(si_records)} records from SI pages {sorted(si_iupac_pages_export)}"
                     ]
-                    # 重新 consolidate 含 SI 的合并结果
+                    # Consolidate again after merging SI records.
                     iupac_result, consolidate_stats = consolidate_iupac_records(iupac_result)
                     iupac_output_path.write_text(
                         json.dumps(iupac_result, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -578,7 +578,7 @@ def build_workflow(
             iupac_output_path, parse_path, steps_dir, run_dir, iupac_result, consolidate_stats,
             compound_page_map,
         ):
-            """执行 staged 结构解析并转换为化合物列表（原 L521–550）。"""
+            """Run staged structure resolution and convert results to compounds; formerly lines 521-550."""
             llm_client.set_log_context(
                 {
                     "script": "main",
@@ -647,7 +647,7 @@ def build_workflow(
                     )
                     warnings.extend(si_warnings)
 
-                    # 构建 compound_id → IUPAC 来源页码映射
+                    # Build the compound_id -> IUPAC source-page mapping.
                     from medchem_scout.pipelines.full_from_parse import _build_compound_page_map
                     compound_page_map = _build_compound_page_map(
                         raw_main_records + raw_si_records
@@ -711,10 +711,10 @@ def build_workflow(
             journal_family = state.get("journal_family", "generic")
             doc_blocks = [DocumentBlock.model_validate(b) for b in blocks]
 
-            # 全局噪声过滤（References / Data Availability，所有期刊通用）
+            # Global noise filtering for References / Data Availability across all journals.
             doc_blocks = filter_universal_noise(doc_blocks)
 
-            # NCB 专属：逐节过滤 + 硬截断
+            # NCB-specific section filtering and hard truncation.
             if journal_family == "ncb":
                 doc_blocks = crop_ncb_blocks(doc_blocks)
                 logger.info("ncb_activity_crop: %d→%d blocks", len(blocks), len(doc_blocks))
@@ -723,7 +723,7 @@ def build_workflow(
             if activity_pages:
                 doc_blocks = filter_blocks_by_pages(doc_blocks, activity_pages)
 
-            # 持久化 activity_blocks_filtered.json（与 run_full_from_parse.py 保持一致）
+            # Persist activity_blocks_filtered.json consistently with run_full_from_parse.py.
             run_dir = Path(state.get("run_dir", ""))
             steps_dir = run_dir / "steps"
             steps_dir.mkdir(parents=True, exist_ok=True)
@@ -768,9 +768,9 @@ def build_workflow(
                     cid = cname
                 if not cid or cid.upper() == "NA":
                     cid = "UNASSIGNED"
-                # 交叉匹配：当活动记录的 compound_id 未命中任何 IUPAC 化合物时，
-                # 用 compound_name 作为备选键查找（处理 LLM 将 trivial name 放在
-                # compound_id、index number 放在 compound_name 的不一致情况）
+                # Cross-match activity records whose compound_id matches no IUPAC compound:
+                # try compound_name as an alternative key when the LLM inconsistently puts the trivial name
+                # in compound_id and the index number in compound_name.
                 if cid not in compound_index and cname and cname != cid and cname in compound_index:
                     cid = cname
                 if cid not in compound_index:

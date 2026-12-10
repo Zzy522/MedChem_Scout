@@ -16,7 +16,7 @@ class StorageEncodingTests(unittest.TestCase):
             p=Path(tmp)/'structures.csv'
             text='Name,SMILES\nThomä,CCO\n'
             atomic_bytes(p,text.encode('cp1252'))
-            with self.assertRaisesRegex(ValueError,'structures.csv.*CSV编码无法识别'):
+            with self.assertRaisesRegex(ValueError,'structures.csv.*CSV encoding could not be identified'):
                 read_table(p)
             self.assertEqual(read_table(p,'cp1252')[1][0][1]['Name'],'Thomä')
             for encoding in ('utf-16','utf-8-sig'):

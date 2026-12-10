@@ -64,7 +64,7 @@ class VerificationAgent:
         for cid, smiles in bound_pairs:
             verification = Verification(status="Pending", method="Rule-based draft")
             if mz is not None and adduct in ADDUCT_TABLE:
-                # 计算真实的 ppm 误差：从 SMILES 获取精确分子量，与从 m/z 反算的中性质量比较
+                # Calculate actual ppm error from exact SMILES mass versus neutral mass inferred from m/z.
                 mol = Chem.MolFromSmiles(smiles) if smiles else None
                 if mol:
                     exact_mass = float(Descriptors.ExactMolWt(mol))

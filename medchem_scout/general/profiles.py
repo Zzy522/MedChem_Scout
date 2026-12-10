@@ -41,27 +41,27 @@ def template(kind='inhibitor'):
 def validate(profile):
     p = deepcopy(profile)
     if not isinstance(p,dict) or not isinstance(p.get('fields'),list):
-        raise ValueError('配置需要fields数组')
+        raise ValueError('The configuration requires a fields array')
     seen=set()
     for f in p['fields']:
         n=f.get('name','') if isinstance(f,dict) else ''
         if (not isinstance(n,str) or not n.strip() or n!=n.strip() or len(n)>80
             or any(ord(c)<32 or c in '<>{}' for c in n) or n.casefold() in seen or n.casefold() in RESERVED_KEYS):
-            raise ValueError('属性名称无效、重复或与系统字段冲突：'+str(n))
+            raise ValueError('Invalid, duplicate or reserved property name: '+str(n))
         seen.add(n.casefold())
         if not isinstance(f.get('instruction'),str) or not f['instruction'].strip() or len(f['instruction'])>12000:
-            raise ValueError(n+': 提取提示词不能为空且不能超过12000字符')
+            raise ValueError(n+': Extraction prompts must be non-empty and no longer than 12,000 characters')
         if f.get('scope','compound') not in {'article','series','compound','auto'} or f.get('type','text') not in {'text','measurement','category'}:
-            raise ValueError(n+': 属性层级或类型无效')
-        if not isinstance(f.get('enabled',True),bool):raise ValueError('enabled必须是布尔值')
+            raise ValueError(n+': Invalid property scope or type')
+        if not isinstance(f.get('enabled',True),bool):raise ValueError('enabled must be a boolean')
         sources=f.setdefault('sources',['main'])
         if not isinstance(sources,list) or not sources or set(sources)-{'main','activity_csv'}:
-            raise ValueError('属性来源仅允许正文和活性CSV；SI仅用于IUPAC')
+            raise ValueError('Property sources must be main text or activity CSV; SI is for IUPAC only')
         f.setdefault('scope','compound');f.setdefault('type','text');f.setdefault('enabled',True)
-    if not any(f['enabled'] for f in p['fields']):raise ValueError('至少启用一个属性')
+    if not any(f['enabled'] for f in p['fields']):raise ValueError('Enable at least one property')
     p.setdefault('name','custom');p['version']=2
     p.setdefault('include_controls',True);p.setdefault('descriptors',False)
     p['output_language']='English'
     p.setdefault('si_mode','targeted')
-    if p['si_mode'] not in {'targeted','full'}:raise ValueError('SI模式仅允许targeted或full')
+    if p['si_mode'] not in {'targeted','full'}:raise ValueError('SI mode must be targeted or full')
     return p

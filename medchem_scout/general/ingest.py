@@ -50,12 +50,12 @@ def local_text(path):
         raw=path.read_bytes()
         encoding='utf-32' if raw.startswith((b'\xff\xfe\x00\x00',b'\x00\x00\xfe\xff')) else 'utf-16' if raw.startswith((b'\xff\xfe',b'\xfe\xff')) else 'utf-8-sig'
         return [{'page':None,'locator':'text','text':raw.decode(encoding)}]
-    raise ValueError('不支持本地文本格式：'+path.suffix)
+    raise ValueError('Unsupported local text format: '+path.suffix)
 
 
 def expand_zip(path, cache, depth=0, budget=None):
     budget=budget if budget is not None else {'bytes':0,'files':0}
-    if depth>3:raise ValueError('压缩包嵌套超过3层')
+    if depth>3:raise ValueError('Archive nesting exceeds three levels')
     path=Path(path);sha=file_hash(path);root=Path(cache)/'archives'/sha
     outputs=[]
     with zipfile.ZipFile(path) as z:
@@ -64,14 +64,14 @@ def expand_zip(path, cache, depth=0, budget=None):
             parts=PurePosixPath(item.filename).parts
             if (not parts or '\\' in item.filename or any(x in {'','..','.'} or ':' in x for x in parts)
                 or PurePosixPath(item.filename).is_absolute() or stat.S_ISLNK(item.external_attr>>16)):
-                raise ValueError('压缩包包含不安全路径')
+                raise ValueError('Archive contains an unsafe path')
             budget['files']+=1;budget['bytes']+=item.file_size
             if budget['files']>10000 or budget['bytes']>2*1024**3 or item.file_size>500*1024**2:
-                raise ValueError('压缩包超过文件数量或解压体积限制')
+                raise ValueError('Archive exceeds file count or expanded size limits')
             if item.file_size>10*1024**2 and item.file_size/max(item.compress_size,1)>300:
-                raise ValueError('压缩比异常')
+                raise ValueError('Abnormal compression ratio')
             target=root.joinpath(*parts)
-            if not target.resolve().is_relative_to(root.resolve()):raise ValueError('解压路径越界')
+            if not target.resolve().is_relative_to(root.resolve()):raise ValueError('Extraction path is outside the allowed directory')
             if '__MACOSX' in parts or target.name.startswith('._'):continue
             from medchem_scout.core.checkpoints import atomic_bytes
             if not target.exists():atomic_bytes(target,z.read(item))
@@ -99,7 +99,7 @@ def file_role(path):
 
 def discover(path,cache):
     path=Path(path).expanduser().resolve()
-    if not path.exists():raise ValueError('输入路径不存在')
+    if not path.exists():raise ValueError('Input path does not exist')
     if path.is_file() and path.suffix.lower()=='.zip':
         files=expand_zip(path,cache)
         # Preserve article folders; a single package may contain one paper or many.
@@ -120,7 +120,7 @@ def discover(path,cache):
                 try:expanded+=expand_zip(p,cache)
                 except (ValueError,zipfile.BadZipFile) as e:issues.append({'file':str(p),'reason':str(e)})
             elif p.suffix.lower() in {'.rar','.7z'}:
-                issues.append({'file':str(p),'reason':'需本地解压为ZIP或文件夹；本次未读取'})
+                issues.append({'file':str(p),'reason':'Convert locally to ZIP or a folder; this archive was not read'})
             else:expanded.append(p)
         unique={}
         for p in expanded:

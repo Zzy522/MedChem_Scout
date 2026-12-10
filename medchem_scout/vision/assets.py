@@ -41,7 +41,7 @@ def read_layout(archive):
     if name is None:
         name = next((n for n in names if n.endswith('content_list_v2.json')), None)
     if name is None:
-        raise ValueError('MinerU ZIP 缺少 content_list JSON')
+        raise ValueError('MinerU ZIP is missing content_list JSON')
     data = json.loads(archive.read(name))
     if isinstance(data, dict):
         data = data.get('content_list', data.get('pages', []))
@@ -77,11 +77,11 @@ def inventory(zip_path, root):
                 continue
             relative = PurePosixPath(block['image_path'].replace('\\', '/'))
             if relative.is_absolute() or '..' in relative.parts:
-                raise ValueError('不安全的 MinerU 图片路径')
+                raise ValueError('Unsafe MinerU image path')
             candidates = [str(relative), str(PurePosixPath(layout_name).parent / relative)]
             member = next((n for n in candidates if n in archive.namelist()), None)
             if member is None:
-                raise ValueError('ZIP 中缺少图片: ' + str(relative))
+                raise ValueError('Image missing from ZIP: ' + str(relative))
             raw = archive.read(member)
             sha = hashlib.sha256(raw).hexdigest()
             local = root / 'sources' / (sha + relative.suffix.lower())
@@ -135,7 +135,7 @@ def prepare(run_config, output, articles=None, cache_dir=None):
     config_path = Path(run_config).resolve()
     config = read_json(config_path)
     if not isinstance(config, dict):
-        raise ValueError('无法读取历史 config.json')
+        raise ValueError('Could not read historical config.json')
     output = Path(output).resolve()
     manifest_path = output / 'manifest.json'
     old = read_json(manifest_path, {'articles': []})
@@ -143,7 +143,7 @@ def prepare(run_config, output, articles=None, cache_dir=None):
     groups = [g for g in config['groups'] if not wanted or g['name'] in wanted or g['id'] in wanted]
     missing = wanted - {v for g in groups for v in (g['name'], g['id'])}
     if missing:
-        raise ValueError('未找到文章: ' + ', '.join(sorted(missing)))
+        raise ValueError('Article not found: ' + ', '.join(sorted(missing)))
     cache = Path(cache_dir or config['cache_directory'])
     hashes = {g['id']: file_hash(Path(g['main'])) for g in groups}
     from medchem_scout.config.settings import Settings

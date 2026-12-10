@@ -1,14 +1,13 @@
-"""生成 MedChemAgent 技术文档配套流程框图（论文可用矢量图）。
+"""Generate publication-ready vector diagrams for MedChem Scout technical documentation.
 
-输出（默认写入 docs/figures/，每种图 3 种格式：svg / pdf / png@300dpi）：
-  Fig1_system_architecture_{en,cn}            系统全景分层架构
-  Fig2_document_pipeline_{en,cn}              单篇流水线数据流（6 个 checkpoint / 并行 / barrier）
-  Fig3_structure_resolution_cascade_{en,cn}   结构解析级联 + 消融快照 CP-A / CP-B（CP-C..E 指下游）
-  Fig4_batch_scheduling_{en,cn}               批处理调度（job 构建 / 并发 / manifest / 续跑 / 中断）
+Default output: docs/figures/, with SVG, PDF and 300-dpi PNG for each figure.
+Fig1_system_architecture_{en,cn}: layered system overview.
+Fig2_document_pipeline_{en,cn}: document data flow, six checkpoints, concurrency and barriers.
+Fig3_structure_resolution_cascade_{en,cn}: resolution cascade with CP-A/CP-B snapshots; CP-C..E are downstream.
+Fig4_batch_scheduling_{en,cn}: job creation, concurrency, manifests, resume and interruption.
 
-运行（需 matplotlib，本机在 RDkit 环境提供）：
-    conda run -n RDkit python auxiliary_scripts/make_architecture_figures.py
-"""
+Requires matplotlib, available in the local RDkit environment:
+  conda run -n RDkit python auxiliary_scripts/make_architecture_figures.py"""
 
 from __future__ import annotations
 
@@ -25,7 +24,7 @@ import matplotlib.pyplot as plt
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT_DIR = PROJECT_ROOT / "docs" / "figures"
 
-# ─────────────────────────── 配色 ───────────────────────────
+# Color palette
 C_INPUT = "#DCEBFB"
 C_SCHED = "#E8E1F8"
 C_PARSE = "#D9F0E3"
@@ -41,7 +40,7 @@ EDGE = "#3C4858"
 GREY = "#8A94A6"
 GOLD = "#9A7B00"
 
-# ─────────────────────────── 文案 ───────────────────────────
+# Display text
 L: dict[str, dict[str, str]] = {
     # Fig 1
     "f1.title": {"cn": "MedChemAgent 系统全景架构", "en": "MedChemAgent System Architecture"},
@@ -226,37 +225,37 @@ def fig1(lang: str):
     lane(ax, 20.0, 37.0, t("f1.l4", lang), C_PIPE)
     lane(ax, 6.0, 12.0, t("f1.l5", lang), C_TOOL)
 
-    # 输入层
+    # Input layer
     box(ax, 6, 87.5, 20, 6.5, t("f1.pdf", lang), C_INPUT)
     box(ax, 32, 87.5, 26, 6.5, t("f1.si", lang), C_INPUT)
     box(ax, 68, 87.5, 26, 6.5, t("f1.csv", lang), C_OUT)
 
-    # 调度层
+    # Scheduling layer
     box(ax, 5, 72, 20, 6.5, t("f1.scan", lang), C_SCHED, fs=7.8)
     box(ax, 27, 72, 20, 6.5, t("f1.jobs", lang), C_SCHED, fs=7.8)
     box(ax, 49, 72, 18, 6.5, t("f1.pool", lang), C_SCHED, fs=7.8)
     box(ax, 69, 72, 26, 6.5, t("f1.check", lang), C_SCHED, fs=7.6)
 
-    # 解析层
+    # Parsing layer
     box(ax, 8, 59.5, 32, 6.5, t("f1.parsename", lang), C_PARSE, fs=7.8)
     box(ax, 52, 59.5, 36, 6.5, t("f1.sitext", lang), C_PARSE, fs=7.8)
 
-    # 流水线层：主链
+    # Pipeline layer: main chain
     box(ax, 3, 44, 12, 7, t("f1.a1", lang), C_PIPE, fs=6.8)
     box(ax, 16.5, 44, 14, 7, t("f1.a2", lang), C_PIPE, fs=6.8)
     box(ax, 32.5, 44, 13, 7, t("f1.a3", lang), C_PIPE, fs=6.8)
     box(ax, 47.5, 44, 15, 7, t("f1.a4", lang), C_STR, fs=6.8)
     box(ax, 64.5, 44, 15, 7, t("f1.a5", lang), C_STR, fs=6.8)
     box(ax, 81.5, 44, 15.5, 7, t("f1.a6", lang), C_PIPE, fs=6.6)
-    # 流水线层：并行活性 + 输出
+    # Pipeline layer: parallel activity extraction and output
     box(ax, 47.5, 29, 15, 7, t("f1.a7", lang), C_ACT, fs=6.8)
     box(ax, 64.5, 29, 32.5, 7, t("f1.a8", lang), C_OUT, fs=8.0, weight="bold")
 
-    # 工具层
+    # Tool layer
     for key, x in [("f1.llm", 6), ("f1.pubchem", 29), ("f1.opsin", 52), ("f1.rdkit", 75)]:
         box(ax, x, 8, 20, 6.5, t(key, lang), C_TOOL, fs=7.8)
 
-    # 跨层箭头
+    # Arrows between layers
     arrow(ax, (26, 90.7), (14, 78.5), rad=0.06)
     arrow(ax, (45, 90.7), (58, 78.5), rad=-0.06)
     arrow(ax, (85, 87.5), (85, 78.5), ls="--", color=GREY)
@@ -321,22 +320,22 @@ def fig2(lang: str):
             box(ax, tri[1][0], y, tri[2][0] - tri[1][0], H, t("f2.cp5", lang), C_STR, fs=fs)
             box(ax, tri[2][0], y, tri[2][1] - tri[2][0], H, t("f2.si", lang), C_STR, fs=fs)
 
-    # 主干竖向箭头
+    # Vertical arrows along the main chain
     cx = 50.0
     for i in (0, 1, 2, 4, 5, 6, 7, 8, 9, 10):
         arrow(ax, (cx, row_y(i)), (cx, row_y(i + 1) + H))
 
-    # CP-3 → 三个并行分支
+    # CP-3 -> three parallel branches
     arrow(ax, (cx, row_y(3)), (18.0, row_y(4) + H), rad=-0.10)
     arrow(ax, (cx, row_y(3)), (cx, row_y(4) + H))
     arrow(ax, (cx, row_y(3)), (82.0, row_y(4) + H), rad=0.10)
 
-    # 分支 → 融合
+    # Branches -> fusion
     arrow(ax, (cx, row_y(4)), (cx, row_y(5) + H))
     arrow(ax, (82.0, row_y(4)), (58.0, row_y(5) + H), rad=0.16)
     label(ax, 69.0, row_y(4) - 1.3, "barrier", fs=8.0, color=GOLD, weight="bold")
 
-    # 活性分支侧通道 → merge（join）
+    # Activity side branch -> merge (join)
     polyline(ax, [(18.0, row_y(4)), (18.0, row_y(7) + H / 2)], color="#2C6E9B", lw=1.2)
     arrow(ax, (18.0, row_y(7) + H / 2), (single[0], row_y(7) + H / 2), color="#2C6E9B")
     label(ax, 22.0, row_y(7) + H / 2 + 1.8, t("f2.side", lang), fs=7.8, color="#2C6E9B", weight="bold")
@@ -361,11 +360,11 @@ def fig3(lang: str):
         fc = C_PARSE if key in ("f3.s1", "f3.s2", "f3.s3", "f3.s4") else C_PIPE
         box(ax, xs, y, xe - xs, H, t(key, lang), fc, fs=6.8)
 
-    # 级联箭头
+    # Cascade arrows
     for i in range(len(stage_y) - 1):
         arrow(ax, (cx - 8, stage_y[i]), (cx - 8, stage_y[i + 1] + H))
 
-    # 快照列
+    # Snapshot column
     box(ax, 46, 81, 24, H, t("f3.cpa", lang), C_CP, fs=7.0, ls="--")
     box(ax, 46, 59, 24, H, t("f3.cpb", lang), C_CP, fs=7.0, ls="--")
     box(ax, 46, 33.5, 24, 21.5, t("f3.down", lang), C_NOTE, fs=7.0, ls="--", ec=GREY)
@@ -374,11 +373,11 @@ def fig3(lang: str):
     arrow(ax, (xe, 84.5), (46, 84.5), ls="--", color=GOLD)
     arrow(ax, (xe, 62.5), (46, 62.5), ls="--", color=GOLD)
 
-    # 结果列
+    # Result column
     box(ax, 74, 26, 24, 10, t("f3.res", lang), C_OUT, fs=7.2, weight="bold")
     box(ax, 74, 13, 24, 10, t("f3.review", lang), C_WARN, fs=7.2)
 
-    # 崩溃兜底
+    # Crash fallback
     box(ax, 4, 13, 66, 8, t("f3.crash", lang), "#FDF2F0", fs=7.0, ls="--", ec="#C0392B")
 
     arrow(ax, (xe, 29.5), (74, 31.0), rad=0.0)

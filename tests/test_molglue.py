@@ -96,7 +96,7 @@ class PipelineTests(unittest.TestCase):
         blocks=[{'text':TEXT,'file':'main.txt','page_index':1,'source_id':'main-1'}]
         store=Checkpoints(self.run_dir/'test-context')
         with patch.object(workflow,'ask',side_effect=RuntimeError('maximum context length exceeded')):
-            with self.assertRaisesRegex(ValueError,'未截断、未回退分块'):
+            with self.assertRaisesRegex(ValueError,'no truncation or chunking fallback'):
                 workflow.extract_chunk(store,blocks,'fields',0)
 
     def run_work(self, fake=None, config=None, stop=None):

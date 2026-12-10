@@ -102,7 +102,7 @@ class MappingStorageTests(unittest.TestCase):
 
     def test_relative_storage_path_rejected(self):
         manager = JobManager(self.root/'default')
-        with self.assertRaisesRegex(ValueError, '绝对路径'):
+        with self.assertRaisesRegex(ValueError, 'absolute path'):
             manager.create({'storage_directory': 'relative/path'})
 
     def test_custom_output_and_mapping_work_through_web_download(self):

@@ -27,23 +27,23 @@ def main(argv=None):
             if stop.is_set():raise InterruptedError('Paused')
             if config.get('demo'):
                 from medchem_scout.scout.demo import result
-                emit(g,'离线工程演示（不调用模型）');value=result(g,config)
+                emit(g,'Offline engineering demo (no model calls)');value=result(g,config)
             else:
                 payload,parsed=full_article(g,root/'legacy'/g['article_id'],config,settings,stop,emit)
                 if stop.is_set():raise InterruptedError('Paused')
-                if workflow:emit(g,'按自定义字段提示词提取与证据绑定')
+                if workflow:emit(g,'Extracting custom fields and linking evidence')
                 value=article_result(g,payload,parsed,root/'fields'/g['article_id'],workflow)
             atomic_json(root/'articles'/g['article_id']/'result.json',value)
-            emit(g,'完成',value['article']['status'],compounds=len(value['compounds']),observations=len(value['observations']))
+            emit(g,'Completed',value['article']['status'],compounds=len(value['compounds']),observations=len(value['observations']))
             return value
         except InterruptedError:
-            emit(g,'已保存已完成检查点','paused');return None
+            emit(g,'Completed checkpoints saved','paused');return None
         except Exception as exc:
             frames=[{'file':Path(f.filename).name,'line':f.lineno,'function':f.name} for f in traceback.extract_tb(exc.__traceback__)]
             atomic_json(root/'errors'/f"{g['article_id']}.json",{'type':type(exc).__name__,'frames':frames})
-            emit(g,'查看开发者 trace 定位错误','failed',error=type(exc).__name__);return None
+            emit(g,'Inspect developer traces for error details','failed',error=type(exc).__name__);return None
     with RunLock(root/'run.lock'):
-        for g in config['groups']:emit(g,'等待调度','queued')
+        for g in config['groups']:emit(g,'Queued for scheduling','queued')
         results={}
         selected=set(config.get('selected_ids',[]))
         pending=[]
@@ -51,7 +51,7 @@ def main(argv=None):
             previous=read_json(root/'articles'/g['article_id']/'result.json')
             if previous:results[g['article_id']]=previous
             if previous and ((not selected and previous['article']['status'] in {'completed','completed_with_review'}) or (selected and g['article_id'] not in selected)):
-                emit(g,'复用已完成结果',previous['article']['status'],compounds=len(previous['compounds']),observations=len(previous['observations']))
+                emit(g,'Reusing completed results',previous['article']['status'],compounds=len(previous['compounds']),observations=len(previous['observations']))
             else:pending.append(g)
         with ThreadPoolExecutor(max_workers=config['workers']) as pool:
             for future in as_completed([pool.submit(work,g) for g in pending]):

@@ -51,7 +51,7 @@ class GeneralWorkflow:
         self.state={'status':'running','mode':config.get('mode','extract'),'tasks':{},'started':time.time(),'calls':0,'cache_hits':0}
 
     def check(self):
-        if self.stop.is_set():raise InterruptedError('已暂停')
+        if self.stop.is_set():raise InterruptedError('Paused')
 
     def emit(self,g,stage,status='running',**extra):
         with self.lock:
@@ -77,7 +77,7 @@ class GeneralWorkflow:
                 response=client.ask_json(prompt=prompt)
                 with self.lock:self.state['calls']+=1
                 if not isinstance(response,dict) or response.get('parse_error') or not isinstance(response.get(expected),list):
-                    raise ResponseFormatError('模型响应格式不完整：'+key)
+                    raise ResponseFormatError('Incomplete model response: '+key)
             finally:
                 if not self.llm_factory:client.client.close()
             store.put(key,sig,response)
@@ -445,9 +445,9 @@ class GeneralWorkflow:
         root=self.root/'articles'/g['article_id'];store=Checkpoints(root/'checkpoints')
         if g['status']!='ready':self.emit(g,'input',g['status']);return None
         try:
-            self.emit(g,'正文解析');main=self.ocr.parse(g['main'],require_cached=self.config.get('mode')=='parsed');self.check()
+            self.emit(g,'Main-text parsing');main=self.ocr.parse(g['main'],require_cached=self.config.get('mode')=='parsed');self.check()
             atomic_json(root/'main_blocks.json',main)
-            self.emit(g,'文章类型判断')
+            self.emit(g,'Article type screening')
             override=g.get('article_type_override','auto')
             classification=({'document_type':override,'title':'','doi':'','reason':'Manually classified in the workbench.','evidence':[]}
                             if override in {'research','review'} else self.classify(main,store))
@@ -457,23 +457,23 @@ class GeneralWorkflow:
                 result={'article':{'article_id':g['article_id'],'name':g['name'],'main':g['main'],'dataset':g.get('dataset',''),
                     **classification,'status':status,'coverage':{},'si_status':[],'field_status':{}},
                     'compounds':[],'observations':[],'rejected':[],'unmatched_names':[],'tables':[]}
-                atomic_json(root/'result.json',result);self.emit(g,'综述已跳过' if status=='skipped_review' else '文章类型待确认',status)
+                atomic_json(root/'result.json',result);self.emit(g,'Review article skipped' if status=='skipped_review' else 'Article type requires confirmation',status)
                 return result
-            self.emit(g,'研究化合物清单');compounds,excluded,meta=self.inventory(main,store)
+            self.emit(g,'Research compound inventory');compounds,excluded,meta=self.inventory(main,store)
             for c in compounds:c['compound_id']=digest([g['article_id'],c['label']])[:24]
             atomic_json(root/'excluded_compounds.json',excluded)
             extraction_group,sheet_reports=prepare_tables(g,self.cache,self.profile['fields'])
             activity,tables=self.tables(extraction_group);tables+=sheet_reports;atomic_json(root/'tables.json',tables)
             enabled=[f for f in self.profile['fields'] if f['enabled']]
             observations=[];rejects=[{**r,'field':'compound_role'} for r in excluded if r.get('reason')=='excluded_after_role_review'];coverage={}
-            self.emit(g,'结构与属性提取',compound_count=len(compounds))
+            self.emit(g,'Structure and property extraction',compound_count=len(compounds))
             with ThreadPoolExecutor(max_workers=3) as pool:
                 structure=pool.submit(self.structures,extraction_group,compounds,main,store,root)
                 futures={pool.submit(self.properties,deepcopy(compounds),(main if 'main' in f['sources'] else [])+(activity if 'activity_csv' in f['sources'] else []),store,f):f for f in enabled}
                 for future in as_completed(futures):
                     self.check();field=futures[future];values,bad,covered=future.result()
                     observations+=values;rejects += [{**r,'field':field['name']} for r in bad];coverage[field['name']]=covered
-                    self.emit(g,'属性完成：'+field['name'],compound_count=len(compounds),observations=len(observations))
+                    self.emit(g,'Property completed: '+field['name'],compound_count=len(compounds),observations=len(observations))
                 si_status,unmatched=structure.result()
             for r in observations:
                 r['article_id']=g['article_id'];r['compound_ids']=[c['compound_id'] for c in compounds if c['label'] in r['labels']]
@@ -485,10 +485,10 @@ class GeneralWorkflow:
                 'coverage':coverage,'si_status':si_status,'field_status':{f['name']:'extracted' if any(r['field']==f['name'] for r in observations) else 'not_reported_or_not_verified' for f in enabled}},
                 'compounds':compounds,'observations':observations,'rejected':rejects,'unmatched_names':unmatched,'tables':tables}
             atomic_json(root/'result.json',result)
-            self.emit(g,'完成',result['article']['status'],compound_count=len(compounds),observations=len(observations),structures=sum(bool(c['smiles']) for c in compounds))
+            self.emit(g,'Completed',result['article']['status'],compound_count=len(compounds),observations=len(observations),structures=sum(bool(c['smiles']) for c in compounds))
             return result
         except Exception as e:
-            self.emit(g,'暂停' if isinstance(e,InterruptedError) else '异常','paused' if isinstance(e,InterruptedError) else 'failed',error=type(e).__name__)
+            self.emit(g,'Paused' if isinstance(e,InterruptedError) else 'Error','paused' if isinstance(e,InterruptedError) else 'failed',error=type(e).__name__)
             import traceback
             atomic_json(root/'error.json',{'type':type(e).__name__,'frames':[{'file':Path(f.filename).name,'line':f.lineno,'function':f.name} for f in traceback.extract_tb(e.__traceback__)]})
             return None
@@ -503,7 +503,7 @@ class GeneralWorkflow:
             for g in self.config['groups']:
                 previous=read_json(self.root/'articles'/g['article_id']/'result.json')
                 if selected and g['article_id'] not in selected and previous:
-                    results.append(previous);self.emit(g,'保留此前结果',previous['article']['status'])
+                    results.append(previous);self.emit(g,'Retaining previous results',previous['article']['status'])
                 else:groups.append(g)
             with ThreadPoolExecutor(max_workers=self.config.get('workers',2)) as pool:
                 for future in as_completed([pool.submit(self.document,g) for g in groups]):

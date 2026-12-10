@@ -21,7 +21,7 @@ class AgentState(TypedDict, total=False):
     iupac_pages: list[int]
     iupac_skip: bool
 
-    # SI (supplementary information) 文本块及页面范围
+    # Supporting-information text blocks and page ranges
     si_blocks_path: str
     si_iupac_pages: list[int]
 

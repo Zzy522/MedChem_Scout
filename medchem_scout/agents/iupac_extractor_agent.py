@@ -482,10 +482,10 @@ class IUPACExtractorAgent:
         cleaned = self.HYPHEN_BREAK_RE.sub(r"\1\2", cleaned)
         cleaned = self.WORD_BREAK_RE.sub(r"\1\2", cleaned)
         cleaned = re.sub(r"\n{2,}", "\n\n", cleaned)
-        # 修复 PDF 字体 CMap 编码产物：连字符 "-" 被错误映射为字母 "e"
-        # 仅修复化合物标签括号内的模式: (4e15) → (4-15), (12ae7) → (12a-7)
-        # 每组数字限制 1-3 位（论文中章节号+化合物编号通常不会超过 999），
-        # 避免误改 "1e4" 类型的合法标识符
+        # Repair PDF font CMap artifacts that map a hyphen to the letter e.
+        # Repair only parenthesized compound-label patterns: (4e15) -> (4-15), (12ae7) -> (12a-7).
+        # Limit each digit group to 1-3 digits; section and compound numbers rarely exceed 999.
+        # Avoid changing valid identifiers such as 1e4.
         if settings.enable_pdf_cmap_fix:
             cleaned = re.sub(
                 r'\((\d{1,3}[a-z]?)e(\d{1,3}[a-z]?)\)',

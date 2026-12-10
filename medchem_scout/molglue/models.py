@@ -1,6 +1,6 @@
 """Named server-side providers; task snapshots never contain credentials."""
-NODES = {'screen': '文献类型筛选', 'route': '分子胶机制路由', 'identity': 'IUPAC／身份提取',
-         'fields': '活性／目标字段提取', 'csv_map': 'CSV 列识别', 'aliases': '同篇别名核对'}
+NODES = {'screen': 'Article type screening', 'route': 'Molecular glue mechanism routing', 'identity': 'IUPAC / identity extraction',
+         'fields': 'Activity / target field extraction', 'csv_map': 'CSV column identification', 'aliases': 'Within-article alias checking'}
 DEFAULTS = {node: ('glm' if node in {'screen', 'csv_map', 'aliases'} else 'default') for node in NODES}
 
 
@@ -11,14 +11,14 @@ def glm_model(settings):
         return chosen
     if len(models) == 1:
         return models[0]
-    raise ValueError('GLM_LLM_MODEL需包含GLM-4.7-Flash或填写单个模型名')
+    raise ValueError('GLM_LLM_MODEL must include GLM-4.7-Flash or contain a single model name')
 
 
 def validate_models(value=None):
     if value is None:
         return dict(DEFAULTS)
     if not isinstance(value, dict) or set(value) - set(NODES) or any(v not in {'default', 'glm'} for v in value.values()):
-        raise ValueError('Agent模型配置仅允许已登记节点及default/glm服务')
+        raise ValueError('Agent model settings allow only registered nodes and default / glm services')
     return {**DEFAULTS, **value}
 
 
@@ -26,7 +26,7 @@ def node_settings(settings, choices, node):
     if choices.get(node, 'default') != 'glm':
         return settings
     if not settings.glm_api_key or not settings.glm_base_url:
-        raise ValueError('GLM节点缺少GLM_API_KEY或GLM_BASE_URL，请配置.env')
+        raise ValueError('GLM node is missing GLM_API_KEY or GLM_BASE_URL; configure .env')
     url = settings.glm_base_url.strip().rstrip('/')
     if url.endswith('/chat/completions'):
         url = url[:-len('/chat/completions')]

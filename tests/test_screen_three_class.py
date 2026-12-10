@@ -58,7 +58,7 @@ class ScreenThreeClassTests(unittest.TestCase):
     def test_twice_uncertain_needs_manual(self):
         result = self.screen([{'document_type': 'uncertain'}, {'document_type': 'uncertain'}])
         self.assertEqual(result['document_type'], 'uncertain')
-        self.assertIn('人工', result['reason'])
+        self.assertIn('manually', result['reason'])
         self.assertEqual(self.pages, [1, 3])
 
     def test_old_quote_cache_not_used(self):

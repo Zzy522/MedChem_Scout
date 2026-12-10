@@ -33,7 +33,7 @@ def make_server(root,port=8870):
                 if url.path in {'/app.js','/style.css'}:
                     return self.send((static/url.path[1:]).read_bytes(),mime='text/javascript; charset=utf-8' if url.path.endswith('.js') else 'text/css; charset=utf-8')
                 if url.path=='/api/config':
-                    return self.send({'token':token,'version':'0.1.0','root':str(manager.root),
+                    return self.send({'token':token,'version':'0.1.1','root':str(manager.root),
                         'templates':{k:profile(k) for k in ('inhibitor','degrader','agonist','custom')},'defaults':read_json(manager.private/'local_defaults.json',{})})
                 if url.path=='/api/runs':return self.send(manager.list())
                 if url.path=='/api/status':return self.send(manager.status(q['id']))

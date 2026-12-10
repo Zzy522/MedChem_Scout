@@ -20,7 +20,7 @@ class AdaptiveLimit:
         with self.condition:
             while True:
                 if self.stop.is_set():
-                    raise InterruptedError('已暂停')
+                    raise InterruptedError('Paused')
                 if self.active < self.limit and time.monotonic() >= self.until:
                     self.active += 1
                     break

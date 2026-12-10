@@ -1,14 +1,9 @@
-"""
-批量 Formula+m/z 校验汇总脚本
+"""Summarize formula and m/z validation across output directories.
+Recursively find final_structure_resolution_from_parse.json, count validation categories, and produce a terminal table plus an interactive HTML dashboard.
 
-输入多个运行输出文件夹，自动提取每个文件夹中的
-final_structure_resolution_from_parse.json，统计各校验类别数量，
-输出终端表格 + 交互式 HTML 仪表盘。
-
-用法:
-  python auxiliary_scripts/batch_validation_summary.py folder1 folder2 ... -o summary.html
-  python auxiliary_scripts/batch_validation_summary.py runs/* -o summary.html
-"""
+Usage:
+  python auxiliary_scripts/batch_validation_summary.py folder1 folder2 -o summary.html
+  python auxiliary_scripts/batch_validation_summary.py runs/* -o summary.html"""
 from __future__ import annotations
 
 import argparse
@@ -19,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
-# ─── 文件匹配模式 ───
+# File matching patterns
 JSON_PATTERNS = [
     "final_structure_resolution_from_parse.json",
     "final_structure_resolution.json",
@@ -29,18 +24,18 @@ JSON_PATTERNS = [
 
 
 def find_structure_json(folder: Path) -> Optional[Path]:
-    """在文件夹中递归查找结构解析 JSON。"""
+    """Recursively find structure-resolution JSON files in a directory."""
     folder = folder.resolve()
     if not folder.is_dir():
         return None
 
-    # 直接匹配
+    # Exact match
     for pat in JSON_PATTERNS:
         candidate = folder / pat
         if candidate.is_file():
             return candidate
 
-    # 在 steps/ 子目录中查找
+    # Search the steps/ subdirectory.
     steps = folder / "steps"
     if steps.is_dir():
         for pat in JSON_PATTERNS:
@@ -48,11 +43,11 @@ def find_structure_json(folder: Path) -> Optional[Path]:
             if candidate.is_file():
                 return candidate
 
-    # 递归搜索（最多 3 层）
+    # Search recursively, up to three levels.
     for f in folder.rglob("*.json"):
         name = f.name.lower()
         if any(pat.lower() in name for pat in JSON_PATTERNS):
-            # 排除 main_final_output
+            # Exclude main_final_output.
             if "main_final_output" in name:
                 continue
             return f
@@ -60,7 +55,7 @@ def find_structure_json(folder: Path) -> Optional[Path]:
     return None
 
 
-# ─── 校验分类逻辑 ───
+# Validation classification logic
 CATEGORY_LABELS = OrderedDict([
     ("dual_pass", "双通过"),
     ("formula_only", "仅Formula"),
@@ -83,7 +78,7 @@ def _has_val(v: dict) -> bool:
 
 
 def classify_record(rec: dict) -> str:
-    """从一个 compound record 中提取 formula_match / mz_pass 并归类。"""
+    """Extract formula_match / mz_pass from a compound record and classify it."""
     val: dict = {}
     final = rec.get("final", {}) if isinstance(rec, dict) else {}
 
@@ -146,7 +141,7 @@ def classify_record(rec: dict) -> str:
     return "info_insufficient"
 
 
-# ─── 汇总统计 ───
+# Summary statistics
 @dataclass
 class FolderStats:
     folder_name: str
@@ -160,7 +155,7 @@ class FolderStats:
 
 
 def analyze_folder(folder: Path) -> FolderStats:
-    """分析单个文件夹的结构解析 JSON。"""
+    """Analyze structure-resolution JSON in one directory."""
     fname = folder.name or str(folder)
     stats = FolderStats(folder_name=fname)
 
@@ -197,9 +192,9 @@ def analyze_folder(folder: Path) -> FolderStats:
     return stats
 
 
-# ─── 终端表格输出 ───
+# Terminal table output
 def print_terminal_table(all_stats: list[FolderStats]):
-    """输出对齐的终端表格。"""
+    """Print an aligned terminal table."""
     header = ["文件夹", "文件", "总数", "双通过", "仅Formula", "仅m/z", "均未通过", "信息不足", "备注"]
     rows = [header]
 
@@ -216,7 +211,7 @@ def print_terminal_table(all_stats: list[FolderStats]):
             s.error or "",
         ])
 
-    # 合计行
+    # Totals row
     if len(all_stats) > 1:
         total_row = [
             "合计",
@@ -231,11 +226,11 @@ def print_terminal_table(all_stats: list[FolderStats]):
         ]
         rows.append(total_row)
 
-    # 计算列宽
+    # Calculate column widths.
     col_widths = [max(len(str(row[i])) for row in rows) for i in range(len(header))]
     sep = "+" + "+".join("-" * (w + 2) for w in col_widths) + "+"
 
-    # 打印
+    # Print the table.
     print(sep)
     for i, row in enumerate(rows):
         print("| " + " | ".join(str(row[j]).ljust(col_widths[j]) for j in range(len(header))) + " |")
@@ -245,10 +240,10 @@ def print_terminal_table(all_stats: list[FolderStats]):
     print(f"\n共 {len(all_stats)} 个文件夹，{sum(s.total for s in all_stats)} 个化合物")
 
 
-# ─── HTML 仪表盘 ───
+# HTML dashboard
 def generate_html_report(all_stats: list[FolderStats], output_path: Path):
-    """生成交互式 HTML 仪表盘。"""
-    # 准备数据
+    """Generate an interactive HTML dashboard."""
+    # Prepare data.
     series: list[dict] = []
     grand = {k: 0 for k in CATEGORY_LABELS}
     grand_total = 0
@@ -413,7 +408,7 @@ const LABELS = {json.dumps(dict(CATEGORY_LABELS))};
       <td class="error">${{s.error||""}}</td>
     </tr>`;
   }}
-  // 合计行
+  // Totals row
   if (series.length > 1) {{
     rows += `<tr class="total-row">
       <td><b>合计</b></td>
@@ -437,9 +432,9 @@ const LABELS = {json.dumps(dict(CATEGORY_LABELS))};
     print(f"\nHTML 报告已生成: {output_path}")
 
 
-# ─── 入口 ───
+# Entry point
 def is_run_folder(path: Path) -> bool:
-    """判断是否为一个运行输出文件夹（包含 runs/ 或 steps/ 或结构 JSON）。"""
+    """Detect run directories containing runs/, steps/ or structure JSON files."""
     if (path / "steps").is_dir():
         return True
     if (path / "runs").is_dir():
@@ -447,7 +442,7 @@ def is_run_folder(path: Path) -> bool:
     for pat in JSON_PATTERNS:
         if (path / pat).is_file():
             return True
-    # 递归一层检查
+    # Inspect one directory level recursively.
     for child in path.iterdir():
         if child.is_dir():
             for pat in JSON_PATTERNS:
@@ -459,7 +454,7 @@ def is_run_folder(path: Path) -> bool:
 
 
 def expand_folders(paths: list[Path]) -> list[Path]:
-    """智能展开：若某个目录不是运行文件夹但包含子目录，则展开为子目录列表。"""
+    """Expand a directory into its children when it is not itself a run directory."""
     result: list[Path] = []
     for p in paths:
         if not p.exists():
@@ -472,7 +467,7 @@ def expand_folders(paths: list[Path]) -> list[Path]:
         if is_run_folder(p):
             result.append(p)
         else:
-            # 不是运行文件夹 → 自动展开子目录
+            # Expand child directories when this is not a run directory.
             subs = sorted(
                 [d for d in p.iterdir() if d.is_dir() and not d.name.startswith(".")],
                 key=lambda d: _natural_key(d.name),
@@ -483,7 +478,7 @@ def expand_folders(paths: list[Path]) -> list[Path]:
                     if is_run_folder(sub):
                         result.append(sub)
                     else:
-                        # 再深入一层：子目录可能包含 runs/ 时间戳目录
+                        # Inspect one further level: children may contain timestamped runs/ directories.
                         grand_subs = sorted(
                             [d for d in sub.iterdir() if d.is_dir() and not d.name.startswith(".")],
                             key=lambda d: _natural_key(d.name),
@@ -494,7 +489,7 @@ def expand_folders(paths: list[Path]) -> list[Path]:
                                 result.append(gs)
                                 found = True
                         if not found:
-                            # 直接加子目录，让 analyze_folder 递归搜索 JSON
+                            # Add the child directory directly; analyze_folder searches JSON recursively.
                             result.append(sub)
             else:
                 result.append(p)
@@ -502,7 +497,7 @@ def expand_folders(paths: list[Path]) -> list[Path]:
 
 
 def _natural_key(s: str) -> list:
-    """自然排序：'2' < '10'。"""
+    """Natural sorting: 2 precedes 10."""
     import re
     return [int(c) if c.isdigit() else c.lower() for c in re.split(r"(\d+)", s)]
 
@@ -529,7 +524,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
 
-    # 收集并展开文件夹
+    # Collect and expand directories.
     raw_paths = [Path(f) for f in args.folders]
     if args.no_expand:
         expanded = [p for p in raw_paths if p.exists() and p.is_dir()]

@@ -1,97 +1,27 @@
 #!/usr/bin/env python3
-"""
-活性数据离线核对脚本 (Activity Verification Offline)
+"""Verify extracted activities against cached article text using an LLM.
 
-功能：
-  对每条活性词条调用高级 LLM 与原文（parse_layout_output.json）逐条核对，
-  判定正误并检测缺失活性。
+Legacy mode reads a prepared CSV with article_id (--csv). One-step mode builds CSV from main_final_output_from_parse.json under article directories (--from-folders). These options are mutually exclusive. Each claim is checked against parse_layout_output.json; missing activities are also identified.
 
-两种运行模式:
-  传统模式: 从预先准备好的 CSV + article_id 列运行 (--csv)
-  一键模式: 直接从文件夹的 main_final_output_from_parse.json 自动提取 (--from-folders)
+Arguments:
+  --layout-root: article-directory root, required in both modes.
+  --model: model name, default deepseek-v4-pro.
+  --output: output directory, default verified_results.
+  --dry-run: validate inputs without LLM calls.
+  --sample: comma-separated sample IDs.
+  --limit N: maximum articles after sample filtering; zero means unlimited.
 
-输入:
-  --csv          导出的 CSV 文件（含 article_id 列）。与 --from-folders 互斥
-  --from-folders 从 layout-root 子目录的 main_final_output_from_parse.json 自动构建 CSV
-  --layout-root  包含各文章子目录的根目录（两种模式均需要）
-  --model        LLM 模型名（默认: deepseek-v4-pro）
-  --output       输出目录（默认: verified_results）
-  --dry-run      仅模拟运行，不调 LLM
-  --sample       只处理指定 sample（逗号分隔，如 1,2,3）
-  --limit N      最多处理 N 篇文章（0=不限制），在 --sample 之后生效
+Outputs: auto_generated_merged.csv in one-step mode; summary.csv; {article_id}_verified.csv with original rows and verification columns; missing_all.csv; verification_log.jsonl.
 
-输出:
-  {output}/
-    auto_generated_merged.csv  一键模式下的中间产物 CSV（审计溯源用）
-    summary.csv                汇总统计
-    {article_id}_verified.csv  原CSV行 + _verification 列
-    missing_all.csv            所有缺失活性
-    verification_log.jsonl     调试日志
+Legacy preparation: export each article from final_output_viewer.html, merge the CSVs and add article_id. Preserve id, compound_id, name, smiles, target, metric, extracted_value, value, unit, page, source and is_manual.
 
-传统模式准备
-Step 1：从 final_output_viewer.html 导出 CSV
-
-每篇文章打开 final_output_viewer.html → 加载 JSON → 点击「📥 导出 CSV」。导出列包括： id, compound_id, name, smiles, target, metric, extracted_value, value, unit, page, source, is_manual, ...
-
-Step 2：合并 CSV + 添加 article_id 列
-
-id,article_id,compound_id,name,smiles,target,metric,extracted_value,value,unit,page,source,is_manual,...
-1, in1, 6m, , C=C1..., MCF7, ic50_cellular, 0.94 ± 0.02 µM, 0.94, µM, 3, auto, 否, ...
-2, in1, 6m, , C=C1..., MDA-MB-231, ic50_cellular, 1.55 ± 0.12 µM, 1.55, µM, 3, auto, 否, ...
-...
-49,in2, 4a, , ..., EGFR, ic50_biochemical, 12 nM, 12, nM, 5, auto, 否, ...    
-
-# Step 3：模拟运行（不调 LLM，检查文件配对和数据量）
-python auxiliary_scripts/verify_activity_offline.py \
-  --csv all_export.csv \
-  --layout-root D:/Work/YJS/Agent/Test_pdf/EJMCword_output \
-  --dry-run
-
-# Step 4：16篇测试运行（用 deepseek-v4-pro 核对）
-python auxiliary_scripts/verify_activity_offline.py \
-  --csv all_export.csv \
-  --layout-root D:/Work/YJS/Agent/Test_pdf/EJMCword_output \
-  --sample in1,in2,in3,... \
-  --output verified_results/
-
-# Step 5：全量运行
-python auxiliary_scripts/verify_activity_offline.py \
-  --csv all_export.csv \
-  --layout-root D:/Work/YJS/Agent/Test_pdf/EJMCword_output \
-  --output verified_results/
-
-  
-python auxiliary_scripts/verify_activity_offline.py \
-  --csv all_export.csv \
-  --layout-root D:/Work/YJS/Agent/Test_pdf/JMC8test \
-  --output verified/JMC_resultstest/
-
-一键模式（省去 Step 1+2）
-  
-python auxiliary_scripts/verify_activity_offline.py \
-  --from-folders \
-  --layout-root D:/Work/YJS/Agent/Test_pdf/JMC8test \
-  --output verified/JMC_resultstest/
-
-    
-python auxiliary_scripts/verify_activity_offline.py --from-folders --layout-root D:/Work/YJS/Agent/Test_pdf/JMC8test --output verified/JMC_resultstest/
-
-python auxiliary_scripts/verify_activity_offline.py --from-folders --layout-root D:/Work/YJS/Agent/Test_pdf/JMC12test --output verified/JMC_resultstest/
-
-
-# 配合 sample 过滤
-python auxiliary_scripts/verify_activity_offline.py \
-  --from-folders \
-  --layout-root D:/Work/YJS/Agent/Test_pdf/EJMCword_output \
-  --sample 1,2,3 \
-  --output verified_results/
-
-# 配合 dry-run 预览
-python auxiliary_scripts/verify_activity_offline.py \
-  --from-folders \
-  --layout-root D:/Work/YJS/Agent/Test_pdf/EJMCword_output \
-  --dry-run
-"""
+Examples:
+  python auxiliary_scripts/verify_activity_offline.py --csv all_export.csv --layout-root D:/data/articles --dry-run
+  python auxiliary_scripts/verify_activity_offline.py --csv all_export.csv --layout-root D:/data/articles --sample in1,in2,in3 --output verified_results
+  python auxiliary_scripts/verify_activity_offline.py --csv all_export.csv --layout-root D:/data/articles --output verified_results
+  python auxiliary_scripts/verify_activity_offline.py --from-folders --layout-root D:/data/articles --output verified_results
+  python auxiliary_scripts/verify_activity_offline.py --from-folders --layout-root D:/data/articles --sample 1,2,3 --output verified_results
+  python auxiliary_scripts/verify_activity_offline.py --from-folders --layout-root D:/data/articles --dry-run"""
 
 from __future__ import annotations
 
@@ -108,7 +38,7 @@ from io import StringIO
 from pathlib import Path
 from typing import Any, Optional
 
-# 修复 Windows GBK 编码环境下的 Unicode 输出
+# Fix Unicode output under Windows GBK console encoding.
 if sys.platform == "win32":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
@@ -120,9 +50,9 @@ from openai import OpenAI
 
 from medchem_scout.config.settings import settings
 
-# ── 类型路由 → 提取 Schema 映射 ───────────────────────────────────
-# 每个 type_route 对应: (关注列列表, 提取规则概要)
-# 用于告知高级核对 LLM：该文章类型应提取哪些字段、按什么标准提取
+# Type route -> extraction schema mapping
+# Each type_route maps to a list of relevant columns and a summary of extraction rules.
+# Tell the verification LLM which fields and extraction criteria apply to this article type.
 
 TYPE_SCHEMA_MAP = {
     "inhibitor": {
@@ -220,7 +150,7 @@ TYPE_SCHEMA_MAP = {
 }
 
 
-# ── Prompt 模板 ─────────────────────────────────────────────
+# Prompt templates
 
 SYSTEM_PROMPT = """\
 You are a STRICT medicinal chemistry data auditor.
@@ -358,83 +288,80 @@ CRITICAL:
 - NO markdown fences, NO extra text before or after the JSON
 """
 
-# ── 数据模型 ─────────────────────────────────────────────────
+# Data models
 
 @dataclass
 class Claim:
-    """单条需要核对的活性声明"""
-    row_index: int          # CSV 原始行号（0-based）
+    """One activity claim requiring verification."""
+    row_index: int          # Original zero-based CSV row index
     article_id: str
     compound_id: str
     target: str
     metric: str
     extracted_value: str
-    # 保留原始 CSV 行数据以便写回
+    # Retain the original CSV row for writing back.
     original_row: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
 class VerificationResult:
-    """单条核对结果"""
+    """One verification result."""
     verdict: str            # CORRECT / INCORRECT / UNCERTAIN / OUT_OF_SCOPE
     row_index: int
     article_id: str
-    evidence: str = ""      # LLM 给出的判定依据（原文出处 + 引用值）
+    evidence: str = ""      # LLM verdict rationale: source location and quoted value
 
 
 @dataclass
 class MissingActivity:
-    """LLM 检测到的缺失活性（支持类型特定的动态字段）"""
+    """A missing activity identified by the LLM, including type-specific dynamic fields."""
     compound_id: str = ""
-    compound_name: str = ""           # 新增：化合物名称
+    compound_name: str = ""           # Added: compound name
     target: str = ""
     metric: str = ""
     value: str = ""
     page: int = 0
     location: str = ""
     article_id: str = ""
-    type_route: str = "unknown"       # 新增：文章类型路由
-    extra: dict[str, str] = field(default_factory=dict)  # 新增：类型特定的动态字段
+    type_route: str = "unknown"       # Added: article type route
+    extra: dict[str, str] = field(default_factory=dict)  # Added: type-specific dynamic fields
 
 
 @dataclass
 class ArticleSummary:
-    """单篇文章的核对统计"""
+    """Verification statistics for one article."""
     article_id: str
-    total: int = 0          # 实际提交核对的 claims 数（不含无活性空行）
+    total: int = 0          # Number of claims submitted for verification, excluding empty rows without activity
     correct: int = 0
     incorrect: int = 0
     uncertain: int = 0
     out_of_scope: int = 0
     no_in_scope_activity: int = 0
-    skip: int = 0           # 向后兼容别名；等于 no_in_scope_activity
+    skip: int = 0           # Backward-compatible alias equal to no_in_scope_activity
     missing: int = 0
     error: str = ""
 
     @property
     def total_evaluable(self) -> int:
-        """用于 claim-level accuracy 的分母。
-
-        OUT_OF_SCOPE 与 NO_IN_SCOPE_ACTIVITY 均不属于冻结本体内的可评价 claim，
-        因而不能进入准确率分母。
-        """
+        """Return the claim-level accuracy denominator.
+OUT_OF_SCOPE and NO_IN_SCOPE_ACTIVITY are not evaluable claims within the frozen ontology and are excluded."""
         return self.correct + self.incorrect + self.uncertain
 
 
-# ── 布局加载器 ───────────────────────────────────────────────
+# Layout loader
 
 class LayoutLoader:
-    """加载 parse_layout_output.json 与 page_scope.json"""
+    """Load parse_layout_output.json and page_scope.json."""
 
     def __init__(self, layout_root: Path):
         self.layout_root = Path(layout_root)
 
     def find_parse_layout(self, article_id: str) -> Optional[Path]:
-        """查找某篇文章的 parse_layout_output.json"""
+        """Find parse_layout_output.json for an article."""
         article_dir = self.layout_root / article_id
         if not article_dir.is_dir():
             return None
-        # 优先匹配 main_parse_layout_output.json
+        # Prefer main_parse_layout_output.json.
         candidates = [
             article_dir / "main_parse_layout_output.json",
             article_dir / f"{article_id}_parse_layout_output.json",
@@ -442,13 +369,13 @@ class LayoutLoader:
         for c in candidates:
             if c.exists():
                 return c
-        # 模糊匹配
+        # Fuzzy match
         for f in sorted(article_dir.glob("*_parse_layout_output.json")):
             return f
         return None
 
     def find_page_scope(self, article_id: str) -> Optional[dict]:
-        """查找某篇文章的 page_scope.json，返回 activity_scope"""
+        """Find page_scope.json for an article and return activity_scope."""
         article_dir = self.layout_root / article_id
         runs_dir = article_dir / "runs"
         if not runs_dir.is_dir():
@@ -466,7 +393,7 @@ class LayoutLoader:
         return None
 
     def load_layout_blocks(self, article_id: str) -> tuple[list[dict], Optional[dict]]:
-        """返回 (layout_blocks, activity_scope)"""
+        """Return (layout_blocks, activity_scope)."""
         layout_path = self.find_parse_layout(article_id)
         if not layout_path:
             return [], None
@@ -478,7 +405,7 @@ class LayoutLoader:
 
     @staticmethod
     def get_scoped_pages(activity_scope: Optional[dict]) -> set[int]:
-        """从 activity_scope 或提取有效页面范围"""
+        """Determine the effective page range from activity_scope."""
         if activity_scope and "expanded_pages" in activity_scope:
             pages = activity_scope["expanded_pages"]
             if pages:
@@ -487,27 +414,27 @@ class LayoutLoader:
             start = max(1, int(activity_scope.get("expanded_start_page", activity_scope["start_page"])))
             end = int(activity_scope.get("expanded_end_page", activity_scope["end_page"]))
             return set(range(start, end + 1))
-        return set()  # 空集 = 无限制
+        return set()  # An empty set imposes no restriction.
 
 
-# ── 提示词构建器 ─────────────────────────────────────────────
+# Prompt builder
 
 class PromptBuilder:
 
-    MAX_SOURCE_CHARS = 100_000  # 源文本最大字符数
-    MAX_TABLES_DIGEST_CHARS = 30_000  # 表格强化区最大字符数
+    MAX_SOURCE_CHARS = 100_000  # Maximum source-text characters
+    MAX_TABLES_DIGEST_CHARS = 30_000  # Maximum table-enhancement characters
 
-    # HTML 表格解析正则（与 ActivityExtractorAgent 保持一致）
+    # HTML table parsing regex, consistent with ActivityExtractorAgent
     TABLE_ROW_RE = re.compile(r"<tr\b[^>]*>.*?</tr>", re.IGNORECASE | re.DOTALL)
     TABLE_CELL_RE = re.compile(r"<t[dh]\b[^>]*>(.*?)</t[dh]>", re.IGNORECASE | re.DOTALL)
 
     def build_source_text(
         self, blocks: list[dict], activity_scope: Optional[dict] = None
     ) -> str:
-        """从 layout_blocks 拼接源文本，按 activity_scope 过滤页面"""
+        """Concatenate source text from layout_blocks, filtering pages by activity_scope."""
         scoped_pages = LayoutLoader.get_scoped_pages(activity_scope)
 
-        # 按页分组
+        # Group by page.
         pages: dict[int, list[str]] = {}
         for b in blocks:
             pi = b.get("page_index", 0)
@@ -517,7 +444,7 @@ class PromptBuilder:
                     continue
                 pages.setdefault(pi, []).append(text)
 
-        # 拼接
+        # Concatenate sections.
         parts = []
         total_chars = 0
         for pi in sorted(pages.keys()):
@@ -538,15 +465,9 @@ class PromptBuilder:
     def build_tables_digest(
         self, blocks: list[dict], activity_scope: Optional[dict] = None
     ) -> str:
-        """提取活性页内所有 table block 的结构化内容，用于 prompt 末尾强化。
-
-        与 ActivityExtractorAgent._build_tables_digest 保持一致：
-        始终将 HTML 表格转为 CSV（含转置检测），用 [TABLE_START]/[TABLE_END]
-        标记包裹，避免原始 HTML（含 <img> 等噪声）干扰 LLM 解析。
-
-        table block 的 text 形如:
-          images/xxx.jpg text Table 1 text Caption... <table><tr>...</tr></table> complex_table 1
-        """
+        """Extract structured content from tables on activity pages for prompt enhancement.
+Consistent with ActivityExtractorAgent._build_tables_digest, always convert HTML to CSV with transposition detection and wrap it in [TABLE_START]/[TABLE_END]. This avoids raw HTML and image noise.
+A table block can contain an image path, text markers, a caption, HTML table markup and a complex_table marker."""
         scoped_pages = LayoutLoader.get_scoped_pages(activity_scope)
         digest_parts: list[str] = []
         table_idx = 0
@@ -564,11 +485,11 @@ class PromptBuilder:
 
             table_idx += 1
 
-            # 清理 OCR 噪声：图片路径与 equation_inline 标记（与正文处理一致）
+            # Remove OCR noise: image paths and equation_inline markers, as in main-text processing.
             clean = re.sub(r"\bimages?/\S+\.(?:jpg|png|jpeg|webp)\b", "", text, flags=re.IGNORECASE)
             clean = re.sub(r"\bequation_inline\b", "", clean, flags=re.IGNORECASE)
 
-            # 提取标题/说明：去掉 HTML 表格、complex/simple_table 标记、text 标记
+            # Extract headings and descriptions by removing HTML tables, complex/simple_table markers and text markers.
             title = clean
             title = re.sub(r"<table>.*?</table>", "", title, flags=re.DOTALL)
             title = re.sub(r"\s*complex_table\s*\d+\s*$", "", title)
@@ -576,7 +497,7 @@ class PromptBuilder:
             title = re.sub(r"(?i)\btext\b", " ", title)
             title = re.sub(r"\s+", " ", title).strip()
 
-            # 始终走 HTML→CSV 转换（与正文 _build_full_document_text 一致）
+            # Always convert HTML to CSV, consistent with _build_full_document_text.
             table_content = ""
             table_start = clean.lower().find("<table")
             table_end = clean.lower().rfind("</table>")
@@ -585,7 +506,7 @@ class PromptBuilder:
                 rows = self._html_table_to_rows(html_part)
                 if len(rows) > 1:
                     csv_text = self._rows_to_csv(rows)
-                    # 检测并转换转置表格（化合物作为列 → 行）
+                    # Detect and transpose tables whose compounds are columns rather than rows.
                     csv_text = self._normalize_transposed_csv(csv_text)
                     table_content = f"[TABLE_START]\n{csv_text}\n[TABLE_END]"
 
@@ -621,10 +542,10 @@ class PromptBuilder:
         )
         return header + "\n\n" + "\n\n".join(digest_parts)
 
-    # ── 表格 HTML→CSV 转换辅助（移植自 ActivityExtractorAgent）──
+    # HTML-to-CSV table helpers ported from ActivityExtractorAgent
 
     def _html_table_to_rows(self, text: str) -> list[list[str]]:
-        """将 <table><tr><td>...</td></tr></table> 解析为二维列表。"""
+        """Parse an HTML table into a two-dimensional list."""
         rows = self.TABLE_ROW_RE.findall(text)
         parsed: list[list[str]] = []
         for row in rows:
@@ -636,7 +557,7 @@ class PromptBuilder:
 
     @staticmethod
     def _strip_html(value: str) -> str:
-        """去除 HTML 标签 + 反转义实体 + 折叠空白。"""
+        """Remove HTML tags, unescape entities and collapse whitespace."""
         text = re.sub(r"<[^>]+>", " ", str(value or ""))
         text = html_lib.unescape(text)
         text = re.sub(r"\s+", " ", text).strip()
@@ -644,7 +565,7 @@ class PromptBuilder:
 
     @staticmethod
     def _rows_to_csv(rows: list[list[str]]) -> str:
-        """二维列表 → CSV 文本（每行一行，逗号分隔，自动加引号）。"""
+        """Convert a two-dimensional list to comma-separated CSV with automatic quoting."""
         buf = StringIO()
         writer = csv.writer(buf)
         for row in rows:
@@ -653,10 +574,7 @@ class PromptBuilder:
 
     @staticmethod
     def _normalize_transposed_csv(csv_text: str) -> str:
-        """检测转置表格（化合物作为列头）并转换为"每化合物一行"格式。
-
-        与 ActivityExtractorAgent._normalize_transposed_csv 完全一致。
-        """
+        """Detect tables with compound column headers and convert them to one row per compound, matching ActivityExtractorAgent._normalize_transposed_csv."""
         lines = csv_text.replace("\r", "").strip().split("\n")
         if len(lines) < 2:
             return csv_text
@@ -666,7 +584,7 @@ class PromptBuilder:
         if len(all_rows) < 2:
             return csv_text
 
-        # 收集以 "Compound" 开头的段落
+        # Collect paragraphs beginning with Compound.
         sections: list[list[list[str]]] = []
         current: list[list[str]] = []
         header_found = False
@@ -677,7 +595,7 @@ class PromptBuilder:
                 if current and header_found:
                     sections.append(current)
                 elif current and not header_found:
-                    return csv_text  # 非转置表，原样返回
+                    return csv_text  # Return non-transposed tables unchanged.
                 current = [row]
                 header_found = True
             elif header_found:
@@ -689,7 +607,7 @@ class PromptBuilder:
         if not sections:
             return csv_text
 
-        # 检查列头是否确实含化合物 ID（如 6m, 4a, 12b）
+        # Check that column headers contain compound IDs such as 6m, 4a or 12b.
         any_compound = False
         for section in sections:
             header = section[0]
@@ -704,7 +622,7 @@ class PromptBuilder:
         if not any_compound:
             return csv_text
 
-        # 转置：每个化合物列 → 一行，附带 metric=value
+        # Transpose each compound column into a row containing metric=value entries.
         out_lines: list[str] = []
         for section in sections:
             header = section[0]
@@ -730,8 +648,8 @@ class PromptBuilder:
         type_route: str = "unknown",
         tables_digest: str = "",
     ) -> str:
-        """构造完整用户提示词，含类型路由对应的提取 Schema 与表格强化摘要"""
-        # 获取对应类型的 Schema
+        """Build the complete user prompt with the type-specific extraction schema and enhanced table summaries."""
+        # Get the schema for the corresponding type.
         schema = TYPE_SCHEMA_MAP.get(
             type_route,
             TYPE_SCHEMA_MAP["unknown"],
@@ -755,15 +673,15 @@ class PromptBuilder:
         )
 
 
-# ── JSON 解析器 ──────────────────────────────────────────────
+# JSON parser
 
 def parse_llm_json(raw: str) -> Optional[dict]:
-    """从 LLM 原始响应中提取 JSON"""
+    """Extract JSON from the raw LLM response."""
     raw = raw.strip()
     if not raw:
         return None
 
-    # 直接解析
+    # Parse directly.
     try:
         obj = json.loads(raw)
         if isinstance(obj, dict):
@@ -771,7 +689,7 @@ def parse_llm_json(raw: str) -> Optional[dict]:
     except Exception:
         pass
 
-    # 提取 JSON 代码块
+    # Extract a JSON code block.
     m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", raw, re.DOTALL)
     if m:
         try:
@@ -779,7 +697,7 @@ def parse_llm_json(raw: str) -> Optional[dict]:
         except Exception:
             pass
 
-    # 提取最外层 {}
+    # Extract the outermost braces.
     first = raw.find("{")
     last = raw.rfind("}")
     if first >= 0 and last > first:
@@ -791,9 +709,9 @@ def parse_llm_json(raw: str) -> Optional[dict]:
     return None
 
 
-# ── 核对引擎 ─────────────────────────────────────────────────
+# Verification engine
 
-# 已知的忽略键（不是类型特定的活性字段）
+# Known ignored keys that are not type-specific activity fields
 _IGNORED_KEYS = {"compound_id", "compound_name", "target", "metric", "value", "page", "location"}
 
 
@@ -815,7 +733,7 @@ class VerificationEngine:
             api_key=settings.dashscope_api_key,
             base_url=settings.dashscope_base_url,
         )
-        self.loader = LayoutLoader(Path("."))  # 会在 run 时重新设置
+        self.loader = LayoutLoader(Path("."))  # Reset when run is called.
         self.prompt_builder = PromptBuilder()
 
     def _log(self, entry: dict):
@@ -832,12 +750,12 @@ class VerificationEngine:
         layout_root: Path,
         type_route: str = "unknown",
     ) -> tuple[list[VerificationResult], list[MissingActivity], ArticleSummary]:
-        """核对单篇文章的全部 claims"""
+        """Verify all claims for one article."""
         summary = ArticleSummary(article_id=article_id, total=len(claims))
         results: list[VerificationResult] = []
         missing: list[MissingActivity] = []
 
-        # 加载原文
+        # Load source text.
         self.loader = LayoutLoader(layout_root)
         blocks, activity_scope = self.loader.load_layout_blocks(article_id)
         if not blocks:
@@ -847,7 +765,7 @@ class VerificationEngine:
                 summary.uncertain += 1
             return results, missing, summary
 
-        # 构造 source text + 表格摘要
+        # Build source text and table summaries.
         source_text = self.prompt_builder.build_source_text(blocks, activity_scope)
         tables_digest = self.prompt_builder.build_tables_digest(blocks, activity_scope)
         scoped_pages = LayoutLoader.get_scoped_pages(activity_scope)
@@ -867,7 +785,7 @@ class VerificationEngine:
             print(f"  [{article_id}] DRY RUN: {len(claims)} claims, type={type_route}({schema_info}), source={len(source_text)} chars, tables={table_count} ({scope_info})")
             return results, missing, summary
 
-        # 调用 LLM
+        # Call the LLM.
         user_prompt = self.prompt_builder.build_user_prompt(
             source_text, claims, type_route, tables_digest=tables_digest,
         )
@@ -878,7 +796,7 @@ class VerificationEngine:
         parsed = parse_llm_json(llm_response)
 
         if not parsed:
-            # JSON 解析失败：全部标 UNCERTAIN
+            # Mark all claims UNCERTAIN if JSON parsing fails.
             print(f"  [{article_id}] ⚠ JSON 解析失败，全部标为 UNCERTAIN")
             for c in claims:
                 results.append(VerificationResult("UNCERTAIN", c.row_index, article_id))
@@ -886,7 +804,7 @@ class VerificationEngine:
             summary.error = "json_parse_failed"
             return results, missing, summary
 
-        # 解析 verdicts（支持带 evidence 的对象数组 {"v":..,"e":..}，兼容旧格式纯字符串）
+        # Parse verdicts, supporting evidence objects with v/e keys and legacy plain strings.
         verdicts_raw = parsed.get("verdicts", [])
         if not isinstance(verdicts_raw, list):
             verdicts_raw = []
@@ -907,7 +825,7 @@ class VerificationEngine:
                 v = "UNCERTAIN"
             results.append(VerificationResult(v, c.row_index, article_id, evidence))
 
-        # 统计
+        # Collect statistics.
         for r in results:
             if r.verdict == "CORRECT":
                 summary.correct += 1
@@ -918,12 +836,12 @@ class VerificationEngine:
             else:
                 summary.uncertain += 1
 
-        # 解析 missing（支持动态字段）
+        # Parse missing records, including dynamic fields.
         missing_raw = parsed.get("missing", [])
         if isinstance(missing_raw, list):
             for m in missing_raw:
                 if isinstance(m, dict):
-                    # 基础字段
+                    # Base fields
                     compound_id = str(m.get("compound_id", ""))
                     compound_name = str(m.get("compound_name", ""))
                     target = str(m.get("target", ""))
@@ -932,7 +850,7 @@ class VerificationEngine:
                     pg = int(m.get("page", 0))
                     loc = str(m.get("location", ""))
 
-                    # 动态字段：LLM 返回的其他所有键都作为类型特定字段
+                    # Treat all other keys returned by the LLM as type-specific dynamic fields.
                     extra: dict[str, str] = {}
                     for k, v in m.items():
                         if k in _IGNORED_KEYS:
@@ -965,7 +883,7 @@ class VerificationEngine:
     def _call_llm_with_retry(
         self, user_prompt: str, article_id: str, source_text: str, claims: list[Claim]
     ) -> str:
-        """调用 LLM（最多重试 1 次）"""
+        """Call the LLM with at most one retry."""
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user_prompt},
@@ -1009,7 +927,7 @@ class VerificationEngine:
         return ""
 
 
-# ── CSV 工具 ─────────────────────────────────────────────────
+# CSV utilities
 
 REQUIRED_COLUMNS = {
     "compound_id",
@@ -1019,7 +937,7 @@ REQUIRED_COLUMNS = {
 }
 OPTIONAL_COLUMNS_FOR_VERIFICATION = {"article_id"}
 
-# 与 HTML 导出保持一致的列顺序（新增 type_route）
+# Keep column order consistent with HTML export, including type_route.
 AUTO_CSV_HEADERS = [
     "id", "article_id", "compound_id", "name", "smiles",
     "recruiting_protein", "target", "metric", "extracted_value", "value", "unit",
@@ -1038,18 +956,13 @@ PK_FIELDS = frozenset({
 
 
 def extract_unit_from_value(extracted_value: str) -> str:
-    """从 extracted_value 字符串中提取单位。
-
-    例: "0.94 ± 0.02 µM" → "µM"
-        "12 nM" → "nM"
-        ">10 µM" → "µM"
-        "<0.002" → ""
-    """
+    """Extract the unit from extracted_value.
+Examples: 0.94 +/- 0.02 uM -> uM; 12 nM -> nM; >10 uM -> uM; <0.002 -> empty."""
     ev = extracted_value.strip()
     if not ev:
         return ""
-    # 去掉开头的可选比较符和数值（含可能的 ± 误差），剩余部分即为 unit
-    # 匹配: 可选比较符 + 数值 + 可选(± 数值) + 剩余
+    # Remove an optional leading comparator and numeric value, including possible +/- uncertainty; the remainder is the unit.
+    # Match an optional comparator, number, optional +/- number, and remainder.
     m = re.match(r"\s*(?:[<>]=?\s*)?[\d.]+\s*(?:[±]\s*[\d.]+\s*)?(.*)", ev)
     if m:
         return m.group(1).strip()
@@ -1057,13 +970,8 @@ def extract_unit_from_value(extracted_value: str) -> str:
 
 
 def _extract_type_route(data: dict) -> str:
-    """从 main_final_output_from_parse.json 中提取 type_route。
-
-    查找顺序:
-      1. data["route_decision"]["type_route"]
-      2. data["article_type"]
-      3. 默认 "unknown"
-    """
+    """Read type_route from main_final_output_from_parse.json.
+Lookup order: route_decision.type_route, article_type, then unknown."""
     route_decision = data.get("route_decision", {})
     if isinstance(route_decision, dict):
         tr = route_decision.get("type_route", "")
@@ -1079,17 +987,8 @@ def build_csv_from_json_folders(
     layout_root: Path,
     sample_filter: Optional[set[str]] = None,
 ) -> tuple[list[dict], list[str]]:
-    """扫描 layout_root 子目录，从 main_final_output_from_parse.json 构建 CSV。
-
-    目录结构:
-        {layout_root}/
-          1/
-            main_final_output_from_parse.json
-            main_parse_layout_output.json
-            ...
-          2/
-            ...
-    """
+    """Build CSV from main_final_output_from_parse.json in layout_root subdirectories.
+Expected layout: layout_root/<article>/main_final_output_from_parse.json and main_parse_layout_output.json."""
     if not layout_root.is_dir():
         print(f"❌ layout-root 目录不存在: {layout_root}")
         sys.exit(1)
@@ -1097,13 +996,13 @@ def build_csv_from_json_folders(
     rows: list[dict] = []
     row_counter = 0
 
-    # 收集所有有效的子目录
+    # Collect all valid subdirectories.
     subdirs = sorted(
         [d for d in layout_root.iterdir() if d.is_dir()],
         key=lambda d: d.name,
     )
 
-    # --sample 白名单过滤
+    # Filter using the --sample allowlist.
     if sample_filter:
         subdirs = [d for d in subdirs if d.name in sample_filter]
         if not subdirs:
@@ -1139,7 +1038,7 @@ def build_csv_from_json_folders(
 
             activities = compound.get("activities", [])
             if not activities:
-                # 无活性的化合物也生成一行（与 HTML 导出行为一致）
+                # Emit one row for compounds without activity, consistent with HTML export.
                 row_counter += 1
                 rows.append({
                     "id": str(row_counter),
@@ -1218,7 +1117,7 @@ def build_csv_from_json_folders(
 
 
 def load_csv(csv_path: Path) -> tuple[list[dict], list[str]]:
-    """加载 CSV，返回 (rows, headers)"""
+    """Load CSV and return (rows, headers)."""
     text = csv_path.read_text(encoding="utf-8-sig")
     reader = csv.DictReader(StringIO(text))
     headers = reader.fieldnames or []
@@ -1227,13 +1126,13 @@ def load_csv(csv_path: Path) -> tuple[list[dict], list[str]]:
 
 
 def validate_csv(headers: list[str], rows: list[dict]) -> list[str]:
-    """校验 CSV 列完整性"""
+    """Validate required CSV columns."""
     header_set = set(h.lower() for h in headers)
     errors = []
 
     for col in REQUIRED_COLUMNS:
         if col not in header_set:
-            # 模糊匹配
+            # Fuzzy match
             matched = [h for h in headers if col in h.lower()]
             if not matched:
                 errors.append(f"缺少列: {col}")
@@ -1245,23 +1144,19 @@ def validate_csv(headers: list[str], rows: list[dict]) -> list[str]:
 
 
 def build_claims(rows: list[dict], headers: list[str]) -> tuple[list[Claim], set[int]]:
-    """从 CSV 行构建 Claim 列表，跳过手动条目并标记无本体内活性的行。
-
-    Returns:
-        (active_claims, no_in_scope_activity_row_indices)
-        无活性判定: target / metric / extracted_value 三者全为空（或仅空白字符）
-    """
+    """Build claims from CSV, skipping manual entries and marking rows with no in-scope activity.
+Return (active_claims, no_in_scope_activity_row_indices). A row is empty when target, metric and extracted_value are all blank or whitespace."""
     header_lower = [h.lower() for h in headers]
     claims: list[Claim] = []
     skipped: set[int] = set()
 
     for idx, row in enumerate(rows):
-        # 跳过手动条目
+        # Skip manual entries.
         is_manual = row.get("is_manual", "").strip()
         if is_manual == "是":
             continue
 
-        # 映射列名（大小写不敏感）
+        # Map column names case-insensitively.
         get_val = lambda key: row.get(key, "") or row.get(
             next((h for h in headers if h.lower() == key.lower()), ""), ""
         )
@@ -1274,7 +1169,7 @@ def build_claims(rows: list[dict], headers: list[str]) -> tuple[list[Claim], set
         metric = get_val("metric").strip()
         extracted_value = get_val("extracted_value").strip()
 
-        # 无本体内活性词条：三者全为空 → NO_IN_SCOPE_ACTIVITY，不送 LLM
+        # When all three in-scope activity fields are empty, mark NO_IN_SCOPE_ACTIVITY without calling the LLM.
         if not target and not metric and not extracted_value:
             skipped.add(idx)
             continue
@@ -1294,7 +1189,7 @@ def build_claims(rows: list[dict], headers: list[str]) -> tuple[list[Claim], set
 
 
 def write_auto_generated_csv(output_dir: Path, rows: list[dict], headers: list[str]):
-    """保存自动生成的合并 CSV（用于审计溯源）"""
+    """Save automatically generated merged CSV for provenance auditing."""
     path = output_dir / "auto_generated_merged.csv"
     with path.open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=headers)
@@ -1312,14 +1207,14 @@ def write_verified_csv(
     results: list[VerificationResult],
     skipped_rows: set[int] | None = None,
 ):
-    """写回带 _verification 列的 CSV（每篇文章一个文件）"""
+    """Write CSV with verification columns, one file per article."""
     if skipped_rows is None:
         skipped_rows = set()
 
     out_path = output_dir / f"{article_id}_verified.csv"
     new_headers = list(headers) + ["_verification", "_evidence"]
 
-    # 合并 LLM 核对结果与本地判定为无本体内活性的行
+    # Merge LLM verification results with rows locally classified as having no in-scope activity.
     all_row_indices = {r.row_index for r in results} | skipped_rows
 
     with out_path.open("w", encoding="utf-8-sig", newline="") as f:
@@ -1346,11 +1241,11 @@ def write_verified_csv(
 
 
 def write_missing_csv(output_dir: Path, all_missing: list[MissingActivity]):
-    """写缺失活性清单（含 compound_name、type_route 及类型特定的动态字段）"""
+    """Write missing activities, including compound_name, type_route and type-specific dynamic fields."""
     if not all_missing:
         return
 
-    # 收集所有出现的 extra key（按出现顺序）
+    # Collect all extra keys in order of occurrence.
     all_extra_keys: list[str] = []
     for m in all_missing:
         for k in m.extra:
@@ -1389,7 +1284,7 @@ def write_summary_csv(
     summaries: list[ArticleSummary],
     filename: str = "summary.csv",
 ):
-    """写汇总统计"""
+    """Write summary statistics."""
     path = output_dir / filename
     fieldnames = [
         "article_id", "claims_submitted", "total_evaluable", "correct",
@@ -1423,7 +1318,7 @@ def write_summary_csv(
                 "error": s.error,
             })
 
-    # 追加汇总行
+    # Append a summary row.
     submitted_all = sum(s.total for s in summaries)
     correct_all = sum(s.correct for s in summaries)
     incorrect_all = sum(s.incorrect for s in summaries)
@@ -1453,7 +1348,7 @@ def write_summary_csv(
     print(f"  汇总已写入 {path.name}")
 
 
-# ── Article → type_route 查找辅助函数 ─────────────────────────
+# Article-to-type_route lookup helpers
 
 def build_article_type_map(
     rows: list[dict],
@@ -1461,16 +1356,10 @@ def build_article_type_map(
     layout_root: Path,
     from_folders: bool = False,
 ) -> dict[str, str]:
-    """构建 article_id → type_route 的映射。
-
-    优先顺序:
-      1. CSV 行中的 type_route 列
-      2. 若是 --from-folders 模式，从 main_final_output_from_parse.json 中读取
-      3. 默认 "unknown"
-    """
+    """Build article_id -> type_route. Prefer the CSV column, then main_final_output_from_parse.json in --from-folders mode, then unknown."""
     type_map: dict[str, str] = {}
 
-    # 方式1: 从 CSV 行的 type_route 列读取
+    # Method 1: read the CSV type_route column.
     has_type_route_col = any(h.lower() == "type_route" for h in headers)
     if has_type_route_col:
         for row in rows:
@@ -1479,13 +1368,13 @@ def build_article_type_map(
             if aid and tr:
                 type_map[aid] = tr
 
-    # 方式2: 若是 --from-folders 模式且 CSV 没有 type_route，则退回到 JSON 读取
+    # Method 2: in --from-folders mode, fall back to JSON when CSV lacks type_route.
     if from_folders:
         layout_root = Path(layout_root)
         for subdir in sorted(d for d in layout_root.iterdir() if d.is_dir()):
             aid = subdir.name
             if aid in type_map and type_map[aid] and type_map[aid] != "unknown":
-                continue  # CSV 已有，优先
+                continue  # Prefer the existing CSV value.
             json_path = subdir / "main_final_output_from_parse.json"
             if json_path.exists():
                 try:
@@ -1495,7 +1384,7 @@ def build_article_type_map(
                 except Exception:
                     pass
 
-    # 对还没有映射的 article_id 补充默认值
+    # Supply defaults for article IDs without a mapping.
     all_aids = set()
     for row in rows:
         aid = row.get("article_id", "").strip()
@@ -1516,16 +1405,16 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 示例:
-  # 传统模式：从 CSV 运行
+  # Standard mode: run from CSV
   python auxiliary_scripts/verify_activity_offline.py --csv all.csv --layout-root D:/data/output --dry-run
   python auxiliary_scripts/verify_activity_offline.py --csv all.csv --layout-root D:/data/output --sample 1,2
 
-  # 一键模式：从文件夹直接提取并核对
+  # One-step mode: extract and verify directly from a folder
   python auxiliary_scripts/verify_activity_offline.py --from-folders --layout-root D:/data/output
   python auxiliary_scripts/verify_activity_offline.py --from-folders --layout-root D:/data/output --sample 1,2,3
   python auxiliary_scripts/verify_activity_offline.py --from-folders --layout-root D:/data/output --dry-run
 
-  # 只处理前 3 篇（快速测试，不必知道文章 ID）
+  # Process only the first three articles (quick test; no article IDs needed)
   python auxiliary_scripts/verify_activity_offline.py --from-folders --layout-root D:/data/output --limit 3
         """,
     )
@@ -1542,7 +1431,7 @@ def main():
                         help="最多处理的文章数量（0=不限制）。在 --sample 之后生效，取前 N 篇")
     args = parser.parse_args()
 
-    # 校验互斥
+    # Validate mutually exclusive arguments.
     if args.from_folders and args.csv:
         print("❌ --from-folders 与 --csv 互斥，请二选一")
         sys.exit(1)
@@ -1558,7 +1447,7 @@ def main():
         print(f"❌ layout-root 目录不存在: {layout_root}")
         sys.exit(1)
 
-    # ── 数据来源分两路 ──
+    # Two input-source routes
     if args.from_folders:
         print(f"📂 一键模式：从文件夹提取活性数据")
         print(f"   layout-root: {layout_root}")
@@ -1569,7 +1458,7 @@ def main():
 
         rows, headers = build_csv_from_json_folders(layout_root, sample_set)
 
-        # 保存中间产物 CSV
+        # Save intermediate CSV output.
         write_auto_generated_csv(output_dir, rows, headers)
     else:
         csv_path = Path(args.csv).resolve()
@@ -1582,7 +1471,7 @@ def main():
 
     print(f"   共 {len(rows)} 行，{len(headers)} 列: {', '.join(headers[:10])}...")
 
-    # 校验
+    # Validate.
     errors = validate_csv(headers, rows)
     if errors:
         print("❌ CSV 校验失败:")
@@ -1590,26 +1479,26 @@ def main():
             print(f"   - {e}")
         sys.exit(1)
 
-    # 构建 article_id → type_route 映射
+    # Build the article_id -> type_route mapping.
     article_type_map = build_article_type_map(rows, headers, layout_root, from_folders=args.from_folders)
     type_counts: dict[str, int] = {}
     for tr in article_type_map.values():
         type_counts[tr] = type_counts.get(tr, 0) + 1
     print(f"   文章类型分布: {', '.join(f'{k}({v})' for k, v in sorted(type_counts.items()))}")
 
-    # 构建 claims
+    # Build claims.
     claims, all_skipped_rows = build_claims(rows, headers)
     print(
         f"   有效 claims: {len(claims)} 条, "
         f"NO_IN_SCOPE_ACTIVITY: {len(all_skipped_rows)} 条 (已跳过手动条目)"
     )
 
-    # 按 article_id 分组
+    # Group by article_id.
     by_article: dict[str, list[Claim]] = {}
     for c in claims:
         by_article.setdefault(c.article_id, []).append(c)
 
-    # 构建跳过行按文章分组（用于 write_verified_csv）
+    # Group skipped rows by article for write_verified_csv.
     skipped_by_article: dict[str, set[int]] = {}
     for idx in all_skipped_rows:
         row = rows[idx]
@@ -1622,10 +1511,10 @@ def main():
         if aid:
             skipped_by_article.setdefault(aid, set()).add(idx)
 
-    # 保留只有结构、没有本体内活性 claim 的文章，使其范围状态也能进入审计输出。
+    # Keep structure-only articles without in-scope activity claims so their scope status remains auditable.
     article_ids = sorted(set(by_article) | set(skipped_by_article))
 
-    # 过滤 sample（传统模式才需要，一键模式已在 build 阶段处理）
+    # Filter samples in legacy mode; the one-step mode already filters during build.
     if not args.from_folders and args.sample:
         filter_set = set(s.strip() for s in args.sample.split(","))
         article_ids = [a for a in article_ids if a in filter_set]
@@ -1633,7 +1522,7 @@ def main():
             print(f"❌ 没有匹配的 sample: {args.sample}")
             sys.exit(1)
 
-    # --limit: 最多处理 N 篇（在 sample 过滤之后生效）
+    # --limit processes at most N articles after sample filtering.
     total_available = len(article_ids)
     if args.limit and args.limit > 0 and len(article_ids) > args.limit:
         article_ids = article_ids[: args.limit]
@@ -1648,7 +1537,7 @@ def main():
         print(f"   {aid}: {len(by_article.get(aid, []))} 条 claims ({schema_label}){skip_str}")
     print()
 
-    # 初始化引擎
+    # Initialize the engine.
     log_file = output_dir / "verification_log.jsonl"
     engine = VerificationEngine(
         model=args.model,
@@ -1656,7 +1545,7 @@ def main():
         log_file=log_file,
     )
 
-    # 逐篇核对
+    # Verify each article.
     all_summaries: list[ArticleSummary] = []
     all_missing: list[MissingActivity] = []
 
@@ -1672,12 +1561,12 @@ def main():
             aid, article_claims, layout_root, type_route=type_route,
         )
 
-        # 记录本体范围状态；不加入 claim-level accuracy 分母。
+        # Record ontology-scope status without adding it to the claim-level accuracy denominator.
         skips_for_article = skipped_by_article.get(aid, set())
         summary.no_in_scope_activity = len(skips_for_article)
         summary.skip = len(skips_for_article)
 
-        # 写回该 article 的 CSV 行（dry-run 也写，方便预览列结构）
+        # Write this article's CSV rows, including dry runs so the column layout can be previewed.
         if results or skips_for_article:
             write_verified_csv(output_dir, aid, rows, headers, results, skips_for_article)
 
@@ -1691,12 +1580,12 @@ def main():
               f"no_in_scope_activity={summary.no_in_scope_activity} "
               f"missing_candidates={summary.missing}")
 
-    # 写汇总
+    # Write the summary.
     write_summary_csv(output_dir, all_summaries)
     if not args.dry_run and all_missing:
         write_missing_csv(output_dir, all_missing)
 
-    # 总统计
+    # Overall statistics
     correct = sum(s.correct for s in all_summaries)
     incorrect = sum(s.incorrect for s in all_summaries)
     uncertain = sum(s.uncertain for s in all_summaries)

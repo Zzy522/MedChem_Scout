@@ -45,10 +45,10 @@ def read_csv(path):
     with Path(path).open(encoding='utf-8-sig', newline='') as stream:
         reader = csv.DictReader(stream)
         if not reader.fieldnames or not {'SMILES', 'Name'} <= set(reader.fieldnames):
-            raise ValueError('参考CSV必须包含 SMILES 和 Name 列')
+            raise ValueError('Reference CSV must contain SMILES and Name columns')
         rows = list(reader)
         if any(None in r or any(v is None for v in r.values()) for r in rows):
-            raise ValueError('CSV存在列数不匹配的记录')
+            raise ValueError('CSV contains records with inconsistent column counts')
         return rows
 
 

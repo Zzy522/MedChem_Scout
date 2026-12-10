@@ -70,8 +70,8 @@ class WorkbenchTests(unittest.TestCase):
             self.assertIn('image_results.zip',state['exports']['files'])
             rows=read_json(root/'job/vision/文章A/export_rows.json')
             self.assertEqual(rows[0]['DocumentID'],gid)
-            self.assertNotIn('未完成',rows[0]['ReviewNotes'])
-            self.assertIn('已完成1张',rows[0]['ImageExtractionStatus'])
+            self.assertNotIn('not completed',rows[0]['ReviewNotes'])
+            self.assertIn('completed: 1',rows[0]['ImageExtractionStatus'])
 
     def test_csv_supplement_job_and_manual_override_survives_export(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -17,14 +17,14 @@ def read_table(path):
         except UnicodeDecodeError:
             continue
     else:
-        raise ValueError('CSV编码无法识别，请使用UTF-8或UTF-16')
+        raise ValueError('CSV encoding could not be identified; use UTF-8 or UTF-16')
     reader = csv.DictReader(io.StringIO(text, newline=''))
     columns = reader.fieldnames or []
     if not columns or len(set(columns)) != len(columns) or any(not c for c in columns):
-        raise ValueError('CSV列名为空或重复')
+        raise ValueError('CSV column names are empty or duplicated')
     rows = list(reader)
     if any(None in r or any(v is None for v in r.values()) for r in rows):
-        raise ValueError('CSV列数与表头不一致')
+        raise ValueError('CSV column count differs from the header')
     return columns, rows
 
 
@@ -35,9 +35,9 @@ def mapping(columns, proposed=None, require_identity=True):
     result = {k: next((c for c in candidates if c in columns), '') for k, candidates in defaults.items()}
     result.update(proposed or {})
     if set(result) - set(defaults) or any(v and v not in columns for v in result.values()):
-        raise ValueError('CSV列映射无效')
+        raise ValueError('Invalid CSV column mapping')
     if require_identity and not result['compound'] and not result['record']:
-        raise ValueError('请指定化合物名称列或记录ID列')
+        raise ValueError('Specify a compound name or record ID column')
     return result
 
 
@@ -109,7 +109,7 @@ def merge_images(row, addition):
         result[f'WB_Activity_{i}'] = info['description']
     result['ImageExtractionStatus'] = addition.get('ImageExtractionStatus', '')
     result['ImageReviewNotes'] = lines(row.get('ImageReviewNotes'), addition.get('ImageReviewNotes'),
-        f'共关联{len(panels)}张WB，展示前4张，其余请查看原文' if len(panels) > 4 else '')
+        f'Linked {len(panels)} WB images; showing the first four. See the source for the rest.' if len(panels) > 4 else '')
     return result
 
 
@@ -135,7 +135,7 @@ def supplement(source, output, manifest, proposed=None, single_article=''):
         if len(candidates) == 1:
             current = merge_images(current, candidates[0])
         else:
-            reason = '文章未唯一匹配' if not article else ('化合物匹配歧义' if candidates else '无匹配图片化合物记录')
+            reason = 'Article match is not unique' if not article else ('Ambiguous compound match' if candidates else 'No matching image compound record')
             current['ImageReviewNotes'] = lines(current.get('ImageReviewNotes'), reason)
             issues.append({'csv_row': index, 'reason': reason})
         result.append(current)

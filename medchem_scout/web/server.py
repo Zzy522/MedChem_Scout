@@ -20,16 +20,16 @@ import hashlib
 
 def folder_target(root, batch, relative):
     if not re.fullmatch(r'[0-9a-f]{32}', batch):
-        raise ValueError('无效上传批次')
+        raise ValueError('Invalid upload batch')
     parts = relative.split('/')
     if len(parts) < 2 or any(not p or p in {'.', '..'} or p.endswith((' ', '.')) or
         re.search(r'[\\:\x00-\x1f<>"|?*]', p) or
         re.fullmatch(r'(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?', p, re.I) for p in parts):
-        raise ValueError('无效目录相对路径')
+        raise ValueError('Invalid relative directory path')
     base = (Path(root) / 'uploads' / batch).resolve()
     target = base.joinpath(*parts).resolve()
     if not target.is_relative_to(base) or target.suffix.lower() not in {'.pdf', '.docx', '.txt', '.md', '.csv', '.zip', '.xlsx', '.xls', '.doc', '.tif', '.tiff'}:
-        raise ValueError('不支持的目录文件')
+        raise ValueError('Unsupported directory file')
     return target, base / parts[0]
 
 
@@ -88,9 +88,9 @@ def make_server(root, port=8765):
                     if action=='download':
                         run=general.path(q.get('id',[''])[0]);manifest=read_json(run/'export_manifest.json',{})
                         name=q.get('name',[''])[0]
-                        if name not in manifest.get('files',{}):raise ValueError('导出文件不存在')
+                        if name not in manifest.get('files',{}):raise ValueError('Export file does not exist')
                         target=(run/manifest['files'][name]).resolve()
-                        if not target.is_relative_to(run):raise ValueError('无效路径')
+                        if not target.is_relative_to(run):raise ValueError('Invalid path')
                         return self.send(target.read_bytes(),content_type='application/octet-stream',filename=name)
                     return self.send(general.get(action,q))
                 if url.path == '/vision.js':
@@ -105,11 +105,11 @@ def make_server(root, port=8765):
                     import mimetypes
                     parts = unquote(url.path).split('/', 3)
                     if len(parts) != 4:
-                        raise ValueError('无效图片产物路径')
+                        raise ValueError('Invalid image artifact path')
                     root_path = manager.run_path(parts[2]) / 'vision'
                     target = (root_path / parts[3]).resolve()
                     if not target.is_relative_to(root_path.resolve()) or not target.is_file() or target.suffix.lower() not in {'.png','.jpg','.jpeg','.html','.json','.jsonl','.csv'}:
-                        raise ValueError('无效图片产物路径')
+                        raise ValueError('Invalid image artifact path')
                     mime = mimetypes.guess_type(target.name)[0] or 'text/plain'
                     return self.send(target.read_bytes(), content_type=mime + ('; charset=utf-8' if mime.startswith('text/') or target.suffix in {'.json','.jsonl'} else ''))
                 if url.path == '/api/config':
@@ -140,7 +140,7 @@ def make_server(root, port=8765):
                     state = manager.status(run_id)
                     manifest = state.get('exports')
                     if not manifest:
-                        raise ValueError('当前执行尚无导出，暂停/完成后可下载')
+                        raise ValueError('No export yet; download after pause or completion')
                     root_path = manager.run_path(run_id)
                     if url.path == '/api/review':
                         if 'extraction_evidence.json' not in manifest['files']:
@@ -150,10 +150,10 @@ def make_server(root, port=8765):
                         return self.send({'total': len(flagged), 'records': flagged[:100]})
                     name = q.get('name', [''])[0]
                     if name not in manifest['files']:
-                        raise ValueError('无效导出文件')
+                        raise ValueError('Invalid export file')
                     target = (root_path / manifest['files'][name]).resolve()
                     if not target.is_relative_to(root_path):
-                        raise ValueError('无效路径')
+                        raise ValueError('Invalid path')
                     return self.send(target.read_bytes(), content_type='application/octet-stream', filename=name)
                 self.send({'error': 'Not found'}, 404)
             except (ValueError, OSError, KeyError) as exc:
@@ -163,16 +163,16 @@ def make_server(root, port=8765):
             if not self.safe_host():
                 return
             if not secrets.compare_digest(self.headers.get('X-Session-Token', ''), token):
-                return self.send({'error': '会话已过期，请刷新页面'}, 403)
+                return self.send({'error': 'Session expired; refresh the page'}, 403)
             url = urlparse(self.path)
             try:
                 length = int(self.headers.get('Content-Length', '0'))
                 maximum = 150 * 1024 * 1024 if url.path in {'/api/upload', '/api/upload-folder'} else 2 * 1024 * 1024
                 if not 0 < length <= maximum:
-                    raise ValueError('请求过大或为空（单文件上限150MB）')
+                    raise ValueError('Request is empty or too large (150 MB limit per file)')
                 data = self.rfile.read(length)
                 if len(data) != length:
-                    raise ValueError('上传不完整')
+                    raise ValueError('Incomplete upload')
                 if url.path == '/api/upload-folder':
                     q = parse_qs(url.query)
                     output = directory(q.get('storage_directory', [''])[0], manager.root)
@@ -184,7 +184,7 @@ def make_server(root, port=8765):
                     q = parse_qs(url.query)
                     name = q.get('name', [''])[0]
                     if not name or Path(name).name != name or '\\' in name or Path(name).suffix.lower() not in {'.pdf', '.docx', '.txt', '.md', '.csv', '.zip', '.xlsx', '.xls'}:
-                        raise ValueError('文件名或类型不支持')
+                        raise ValueError('Unsupported filename or file type')
                     output = directory(q.get('storage_directory', [''])[0], manager.root)
                     cache = directory(q.get('cache_directory', [''])[0], output / '.cache')
                     target = cache / 'uploads' / hashlib.sha256(data).hexdigest() / name
@@ -213,7 +213,7 @@ def make_server(root, port=8765):
                     if 'names' in body:
                         names = body['names']
                         if not isinstance(names, list) or len(names) > 10000 or any(not isinstance(n, str) for n in names):
-                            raise ValueError('文件清单无效或超过10000个文件')
+                            raise ValueError('Invalid file list or more than 10,000 files')
                         valid, errors = [], []
                         for name in names:
                             try:
@@ -223,13 +223,13 @@ def make_server(root, port=8765):
                                 errors.append(f'{name}: {exc}')
                         roots = {n.split('/')[0] for n in valid}
                         if len(roots) > 1:
-                            errors.append('请选择一个顶层文件夹')
+                            errors.append('Select one top-level folder')
                         report = inspect_names([n.split('/', 1)[1] for n in valid])
                         report['errors'] = errors + report['errors']
                         report['ok'] = not report['errors']
                         return self.send(report)
                     return self.send(inspect_path(body.get('input_path', '')) if body.get('input_path') else
-                                     {'ok': False, 'errors': ['请选择文件夹或填写输入路径'], 'groups': [], 'warnings': []})
+                                     {'ok': False, 'errors': ['Select a folder or enter an input path'], 'groups': [], 'warnings': []})
                 if url.path == '/api/start':
                     return self.send({'run_id': manager.create(body)})
                 if url.path == '/api/pause':
@@ -244,7 +244,7 @@ def make_server(root, port=8765):
             except (ValueError, OSError, KeyError, TypeError) as exc:
                 self.send({'error': str(exc)[:500]}, 400)
             except Exception as exc:
-                self.send({'error': '服务调用失败：'+type(exc).__name__+'。请检查本机配置与请求日志。'}, 502)
+                self.send({'error': 'Service call failed: '+type(exc).__name__+'. Check local configuration and request logs.'}, 502)
 
     server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
     server.manager = manager
@@ -253,7 +253,7 @@ def make_server(root, port=8765):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='MolGlueDB 本地可视化提取工作台')
+    parser = argparse.ArgumentParser(description='MolGlueDB local extraction workbench')
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--workspace', default=str(Path(__file__).resolve().parents[2] / 'runs' / 'molglue'))
     args = parser.parse_args()

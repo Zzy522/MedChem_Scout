@@ -20,30 +20,30 @@ def default_non_profile():
 def validate_routing(value=None, require_fixed=False):
     r = deepcopy(value or {'enabled': False})
     if not isinstance(r, dict) or not isinstance(r.get('enabled', False), bool):
-        raise ValueError('routing.enabled必须为布尔值')
+        raise ValueError('routing.enabled must be a boolean')
     r.setdefault('enabled', False)
     r.setdefault('branches', {'degrader': True, 'non_degrader': True})
     if not isinstance(r['branches'], dict) or set(r['branches']) != {'degrader', 'non_degrader'} or any(not isinstance(v, bool) for v in r['branches'].values()):
-        raise ValueError('分支开关必须包含degrader和non_degrader两个布尔值')
+        raise ValueError('Branch settings must include boolean degrader and non_degrader values')
     if r['enabled'] and not any(r['branches'].values()):
-        raise ValueError('启用分流时至少开启一个提取分支')
+        raise ValueError('Enable at least one branch when routing is enabled')
     if not r['enabled'] and require_fixed and r.get('fixed_route') not in {'degrader', 'non_degrader'}:
-        raise ValueError('关闭自动分流后，必须明确选择固定类别：降解或非降解')
+        raise ValueError('With automatic routing disabled, choose a fixed category: degrading or non-degrading')
     r.setdefault('fixed_route', 'degrader' if not r['enabled'] else '')
     if r['fixed_route'] not in {'', 'degrader', 'non_degrader'}:
-        raise ValueError('固定类别无效')
+        raise ValueError('Invalid fixed category')
     if not r['enabled'] and not r['fixed_route']:
-        raise ValueError('关闭自动分流后必须选择固定类别')
+        raise ValueError('Select a fixed category when automatic routing is disabled')
     r.setdefault('instruction', ROUTE_PROMPT)
     if not isinstance(r['instruction'], str) or not r['instruction'].strip() or len(r['instruction']) > 20000:
-        raise ValueError('请提供有效的路由提示词（最多20000字符）')
+        raise ValueError('Provide a valid routing prompt (up to 20,000 characters)')
     r['non_degrader_profile'] = validate_profile(r.get('non_degrader_profile', default_non_profile()), allow_empty=True)
     return r
 
 
 def validate_bundle(bundle):
     if not isinstance(bundle, dict):
-        raise ValueError('字段定义必须是对象')
+        raise ValueError('Field definitions must be an object')
     return {'version': 1, 'profile': validate_profile(bundle['profile']), 'routing': validate_routing(bundle.get('routing'))}
 
 
@@ -59,7 +59,7 @@ def export_definitions(bundle, fmt):
     if fmt == 'json':
         return json.dumps(b, ensure_ascii=False, indent=2)
     if fmt != 'csv':
-        raise ValueError('仅支持json/csv')
+        raise ValueError('Only JSON / CSV is supported')
     out = io.StringIO(newline='')
     w = csv.DictWriter(out, fieldnames=CSV_COLUMNS, lineterminator='\n')
     w.writeheader()
@@ -79,18 +79,18 @@ def parse_bool(value):
         return True
     if str(value).strip().lower() in {'false', '0', 'no'}:
         return False
-    raise ValueError('enabled必须为true/false或1/0')
+    raise ValueError('enabled must be true / false or 1 / 0')
 
 
 def import_definitions(text, fmt, current, branch='degrader'):
     b = deepcopy(current)
     if branch not in {'degrader', 'non_degrader'}:
-        raise ValueError('无效字段分支')
+        raise ValueError('Invalid field branch')
     if fmt == 'json':
         def no_duplicates(pairs):
             obj = {}
             for k, v in pairs:
-                if k in obj: raise ValueError('JSON重复字段：' + k)
+                if k in obj: raise ValueError('Duplicate JSON field: ' + k)
                 obj[k] = v
             return obj
         data = json.loads(text.lstrip('\ufeff'), object_pairs_hook=no_duplicates)
@@ -100,31 +100,31 @@ def import_definitions(text, fmt, current, branch='degrader'):
         if branch == 'degrader': b['profile'] = p
         else: b['routing']['non_degrader_profile'] = p
         return validate_bundle(b)
-    if fmt != 'csv': raise ValueError('仅支持json/csv')
+    if fmt != 'csv': raise ValueError('Only JSON / CSV is supported')
     reader = csv.DictReader(io.StringIO(text.lstrip('\ufeff')))
     headers = reader.fieldnames or []
     if len(set(headers)) != len(headers) or not {'field', 'instruction'} <= set(headers) or set(headers) - set(CSV_COLUMNS):
-        raise ValueError('CSV至少需要field,instruction列；可选branch,enabled,scope,identity_instruction,chunk_chars,profile_id')
+        raise ValueError('CSV requires field,instruction columns; optional columns: branch,enabled,scope,identity_instruction,chunk_chars,profile_id')
     seen, replaced = set(), set()
     for index, row in enumerate(reader, 2):
-        if None in row or any(v is None for v in row.values()): raise ValueError(f'CSV第{index}行列数不一致')
+        if None in row or any(v is None for v in row.values()): raise ValueError(f'CSV row {index} has an inconsistent column count')
         route = row.get('branch', '').strip() or branch
         field = row['field'].strip()
-        if (route, field) in seen: raise ValueError(f'CSV第{index}行重复字段：{route}/{field}')
+        if (route, field) in seen: raise ValueError(f'CSV row {index} duplicates a field: {route}/{field}')
         seen.add((route, field))
         if route == 'routing':
-            if field: raise ValueError('routing行field必须为空')
+            if field: raise ValueError('The field column must be empty in routing rows')
             b['routing']['enabled'] = parse_bool(row.get('enabled', ''))
             b['routing']['instruction'] = row['instruction']
             b['routing']['branches'] = {key: parse_bool(row.get(key + '_enabled', 'true')) for key in ('degrader', 'non_degrader')}
             b['routing']['fixed_route'] = row.get('fixed_route', '')
             continue
-        if route not in {'degrader', 'non_degrader'}: raise ValueError(f'CSV第{index}行branch无效')
+        if route not in {'degrader', 'non_degrader'}: raise ValueError(f'CSV row {index} has an invalid branch')
         p = b['profile'] if route == 'degrader' else b['routing']['non_degrader_profile']
         if route not in replaced:
             p['fields'] = {}; replaced.add(route)
         for key in ['scope', 'identity_instruction', 'profile_id', 'chunk_chars']:
             if row.get(key, '').strip(): p[key] = int(row[key]) if key == 'chunk_chars' else row[key]
         if field: p['fields'][field] = {'enabled': parse_bool(row.get('enabled', '')), 'instruction': row['instruction']}
-    if not seen: raise ValueError('CSV没有字段定义')
+    if not seen: raise ValueError('CSV contains no field definitions')
     return validate_bundle(b)

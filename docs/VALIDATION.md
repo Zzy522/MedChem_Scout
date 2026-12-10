@@ -1,3 +1,17 @@
+# 0.1.1 English interface validation (2026-12-10)
+
+- Scout: 242 passed, 1 skipped, 15 subtests passed. The skip requires an unavailable historical export fixture.
+- All tracked Python files parse; comments and docstrings contain no Chinese text.
+- All 11 standalone frontend / template files contain no Chinese UI text; 9 JavaScript units pass Node syntax checks.
+- Modified Python control flow and numeric literals are unchanged; display strings, documentation and version strings differ.
+- Both offline extraction flows completed through the browser; custom-field resume reused its checkpoint. MinerU credentials and concurrency controls remain visible; structure-image OCR is absent.
+- Original source file hashes remain unchanged. Historic data and scientific quotations are preserved.
+- No paid model, MinerU remote request or new scientific accuracy benchmark was run.
+
+See [machine-readable validation](english_validation.json) and [revision notes](ENGLISH_INTERFACE.md). The original 0.1.0 validation below is retained as historical documentation.
+
+---
+
 # 0.1.0 验证记录（2026-12-10）
 
 Windows / Python 3.10 / RDKit 2026.03.1。完整回归：**242 passed、1 skipped、15 subtests passed**。包含移植后既有测试和 Scout 新接口测试。跳过项为依赖本地历史完整运行结果的 `test_saved_export_reconciles`（独立源码包不包含该批研究运行数据）；具体记录见 `test_receipt.json`。

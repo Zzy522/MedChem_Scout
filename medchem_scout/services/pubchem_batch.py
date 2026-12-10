@@ -8,7 +8,7 @@ from typing import Any
 
 from medchem_scout.clients.pubchem_client import PubChemClient
 
-# 仅剥离 OPSIN 无法解析的歧义立体化学前缀: (Z/E), (E/Z), (R/S), (S/R), (RS), (SR)
+# Strip only ambiguous stereochemical prefixes OPSIN cannot parse: (Z/E), (E/Z), (R/S), (S/R), (RS), (SR).
 _AMBIG_STEREOCHEM_RE = re.compile(
     r'^\s*\((?:Z/E|E/Z|R/S|S/R|RS|SR)\)[- ]*',
     re.IGNORECASE,
@@ -16,7 +16,7 @@ _AMBIG_STEREOCHEM_RE = re.compile(
 
 
 def normalize_iupac_for_opsin(iupac_name: str) -> str:
-    """剥离 OPSIN 无法解析的歧义立体化学前缀，保留剩余部分。"""
+    """Strip ambiguous stereochemical prefixes unsupported by OPSIN, preserving the remainder."""
     return _AMBIG_STEREOCHEM_RE.sub('', iupac_name.strip()).strip()
 
 

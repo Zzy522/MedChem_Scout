@@ -9,7 +9,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-# 配置参数
+# Configuration parameters
 JAR_VERSION = "2.9.0"
 JAR_NAME = f"opsin-cli-{JAR_VERSION}-jar-with-dependencies.jar"
 DOWNLOAD_URL = f"https://github.com/dan2097/opsin/releases/download/{JAR_VERSION}/{JAR_NAME}"
@@ -70,7 +70,7 @@ def build_opsin_resolution_map(
 
     lines = [x.strip() for x in output_txt.read_text(encoding="utf-8", errors="ignore").splitlines()]
 
-    # 合法的 "已送入 OPSIN" 标记（对应 input.txt 的行来源）
+    # Valid marker for records sent to OPSIN, matching input.txt row origins.
     _OPSIN_DISPATCH_REASONS: frozenset[str] = frozenset({
         "pubchem_not_found_or_no_smiles",
         "pubchem_skipped_by_flag",

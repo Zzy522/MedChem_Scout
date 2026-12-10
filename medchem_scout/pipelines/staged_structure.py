@@ -92,14 +92,14 @@ def load_json(path: Path) -> dict[str, Any]:
     return data
 
 
-# ── 消融实验 Checkpoint 导出 ──
+# Export ablation checkpoints.
 
 def _export_ablation_checkpoint(
     compounds: list[dict[str, Any]],
     checkpoint_name: str,
     output_dir: Path,
 ) -> Path:
-    """导出消融实验 checkpoint 快照 JSON。"""
+    """Export an ablation checkpoint as JSON."""
     cp_dir = output_dir / "ablation_checkpoints"
     cp_dir.mkdir(parents=True, exist_ok=True)
 
@@ -140,10 +140,8 @@ def _snapshot_cp_a_opsin_only(
     pubchem_hit_path: Path,
     output_dir: Path,
 ) -> None:
-    """CP-A: 纯 OPSIN 批量转换结果（chirality fix 和 LLM repair 之前）。
-
-    OPSIN 即使失败也可能有部分输出，因此不因 output_txt 缺失而静默跳过。
-    """
+    """CP-A: raw batch OPSIN results before chirality correction and LLM repair.
+OPSIN failure can still leave partial results; do not silently skip merely because output_txt is absent."""
     input_lines: list[str] = []
     output_lines: list[str] = []
     if input_txt.exists():
@@ -151,9 +149,9 @@ def _snapshot_cp_a_opsin_only(
     if output_txt.exists():
         output_lines = [l.strip() for l in output_txt.read_text(encoding="utf-8").splitlines()]
 
-    # 只取实际被派发到 OPSIN 的记录（iupac_name 非空），与 input.txt 的行 1:1 对齐。
-    # unresolved_records 可能包含 iupac_name 为空的记录（如 D32），它们未进入 input.txt，
-    # 若直接用全局索引对齐会导致 compound_id 错位。
+    # Include only records actually dispatched to OPSIN with nonempty iupac_name, matching input.txt rows one-to-one.
+    # unresolved_records may include empty iupac_name entries, such as D32, that never entered input.txt;
+    # using global row indices would therefore misalign compound_id.
     dispatched_records: list[dict[str, Any]] = []
     for rec in unresolved_records:
         if isinstance(rec, dict) and str(rec.get("iupac_name", "") or "").strip():
@@ -197,7 +195,7 @@ def _snapshot_cp_b_opsin_plus_repair(
     pubchem_hit_path: Path,
     output_dir: Path,
 ) -> None:
-    """CP-B: OPSIN + chirality fix + LLM repair 之后的结果。"""
+    """CP-B: results after OPSIN, chirality-case correction and LLM repair."""
     compounds: list[dict[str, Any]] = []
     if opsin_map_json.exists():
         try:
@@ -307,17 +305,14 @@ def soft_key(record: dict[str, Any]) -> str:
 
 
 # ── Chirality case regex: fix deprecated lowercase (1r,4r) → (1R,4R), 3r- → 3R- ──
-# 仅匹配明确的化学手性上下文，不会误伤正常字符（如 2-chloro, 3-methyl, compound-2a）
+# Match explicit chemical chirality contexts only, preserving normal text such as 2-chloro, 3-methyl and compound-2a.
 _CHIRAL_IN_PARENS_RE = re.compile(r'(?<=[(,])\s*(\d+)([rs])(?=\s*[,\)])')
 _CHIRAL_PREFIX_RE = re.compile(r'(\b|\-)(\d+)([rs])(?=\-)')
 
 
 def fix_deprecated_chirality_case(iupac_name: str) -> tuple[str, bool]:
-    """修正已弃用的小写手性描述符 (1r,4r)→(1R,4R), 3r-→3R-。
-
-    安全保证：只在括号内或连字符前缀的数字+[rs]模式中替换，不会误伤正常化学命名。
-    返回 (修正后名称, 是否有改动)。
-    """
+    """Convert deprecated lowercase chirality descriptors such as (1r,4r) -> (1R,4R) and 3r- -> 3R-.
+Restrict changes to digit+[rs] patterns inside parentheses or before a hyphen. Return (corrected_name, changed)."""
     if not iupac_name or not isinstance(iupac_name, str):
         return iupac_name or "", False
     fixed = _CHIRAL_IN_PARENS_RE.sub(lambda m: f"{m.group(1)}{m.group(2).upper()}", iupac_name)
@@ -334,16 +329,9 @@ def attempt_opsin_chirality_fix_batch(
     java_path: str,
     max_items: int = 200,
 ) -> dict[str, Any]:
-    """OPSIN 批处理后，对解析失败的行做 chirality case 正则修复并批量重试。
-
-    流程：
-      1) 扫描 output.txt 空行 → 找到失败行
-      2) 对原始 IUPAC 应用 fix_deprecated_chirality_case()
-      3) 仅将有改动的行组成新的 input 文件 → 批量 OPSIN
-      4) 将成功的结果合并回 output.txt
-
-    Returns {"fixed": N, "resolved": N, "attempts_path": str, "attempts": [...]}
-    """
+    """Retry failed OPSIN rows after regex-based chirality-case correction.
+Find blank output.txt rows, apply fix_deprecated_chirality_case to their original IUPAC names, submit only changed rows in a new batch, and merge successful outputs back.
+Return fixed/resolved counts, attempts_path and attempts."""
     in_lines = load_lines_strip(input_txt)
     out_lines = load_lines_strip(output_txt)
     # Strip trailing empty lines from OPSIN output
@@ -375,7 +363,7 @@ def attempt_opsin_chirality_fix_batch(
             "chirality_fixed": changed,
         })
 
-    # 只有真正有改动的行才值得做 OPSIN 批量重试
+    # Retry OPSIN in bulk only for rows that actually changed.
     non_empty = [n for n in fixed_names if n]
     if not non_empty:
         attempts_path.write_text(
@@ -459,7 +447,7 @@ def validate_smiles_against_record(smiles: str, record: dict[str, Any]) -> dict[
     report["neutral_mass_text"] = mz_neutral
 
     text_formula_raw = str(record.get("formula", "") or "")
-    # 将 "NA"/"N/A" 等占位符视为缺失，避免被 sanitize_formula 当成化学式解析
+    # Treat NA/N/A placeholders as missing so sanitize_formula does not parse them as chemical formulas.
     _FORMULA_PLACEHOLDERS = frozenset({"NA", "N/A", "NONE", "NULL", "TBD", "PENDING"})
     if text_formula_raw.strip().upper() in _FORMULA_PLACEHOLDERS:
         text_formula_raw = ""
@@ -635,7 +623,7 @@ def _candidate_conflict(a: dict[str, Any], b: dict[str, Any]) -> bool:
 
 def _load_unresolved_opsin_queue(unresolved_records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     queue: list[dict[str, Any]] = []
-    # 合法的 "已送入 OPSIN" 标记（对应 input.txt 的行来源）
+    # Valid marker for records sent to OPSIN, matching input.txt row origins.
     _opsin_dispatch_reasons = frozenset({"pubchem_not_found_or_no_smiles", "pubchem_skipped_by_flag"})
     for row in unresolved_records:
         if not isinstance(row, dict):
@@ -889,7 +877,7 @@ def main() -> int:
             return
         print(json.dumps(payload, ensure_ascii=False))
 
-    # Stage 1: PubChem (可跳过)
+    # Stage 1: PubChem, optionally skipped.
     t_stage = time.perf_counter()
     if args.skip_pubchem:
         source_records = load_json(input_json).get("records", [])
@@ -971,7 +959,7 @@ def main() -> int:
         if code != 0:
             warnings.append(f"opsin_java_failed: {stderr}")
             opsin_map_json.write_text(json.dumps(opsin_payload, ensure_ascii=False, indent=2), encoding="utf-8")
-            # ── 消融实验 CP-A: OPSIN 失败时仍输出快照（可能含部分 OPSIN 结果 + PubChem 命中）──
+            # Ablation CP-A: still export a snapshot after OPSIN failure, possibly containing partial OPSIN results and PubChem hits.
             if args.ablation_mode:
                 _snapshot_cp_a_opsin_only(
                     input_txt=input_txt,
@@ -980,7 +968,7 @@ def main() -> int:
                     pubchem_hit_path=pubchem_hit_path,
                     output_dir=output_dir,
                 )
-            # ── 消融实验 CP-B: OPSIN 失败时仍输出快照（仅有 PubChem 命中）──
+            # Ablation CP-B: still export a PubChem-only snapshot after OPSIN failure.
             if args.ablation_mode:
                 _snapshot_cp_b_opsin_plus_repair(
                     opsin_map_json=opsin_map_json,
@@ -988,7 +976,7 @@ def main() -> int:
                     output_dir=output_dir,
                 )
         else:
-            # ── 消融实验 CP-A: 纯 OPSIN 结果（chirality fix / LLM repair 之前） ──
+            # Ablation CP-A: raw OPSIN results before chirality correction and LLM repair.
             if args.ablation_mode:
                 _snapshot_cp_a_opsin_only(
                     input_txt=input_txt,
@@ -998,7 +986,7 @@ def main() -> int:
                     output_dir=output_dir,
                 )
 
-            # ── Chirality case fix + batch retry (规则层，在 LLM repair 之前) ──
+            # Rule-based chirality-case correction and batch retry before LLM repair.
             t_chiral_fix = time.perf_counter()
             chiral_fix_result = attempt_opsin_chirality_fix_batch(
                 input_txt=input_txt,
@@ -1051,7 +1039,7 @@ def main() -> int:
                 output_json=opsin_map_json,
             )
 
-            # ── 消融实验 CP-B: OPSIN + chirality fix + LLM repair 之后 ──
+            # Ablation CP-B: after OPSIN, chirality correction and LLM repair.
             if args.ablation_mode:
                 _snapshot_cp_b_opsin_plus_repair(
                     opsin_map_json=opsin_map_json,

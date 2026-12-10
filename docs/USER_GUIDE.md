@@ -1,6 +1,6 @@
-# 使用者操作说明
+# User guide
 
-## 组织输入
+## Prepare inputs
 
 ```text
 papers/
@@ -8,39 +8,34 @@ papers/
     main.pdf
     supporting_information.pdf
     compounds.csv
-  paper-02/
-    main.pdf
-    supporting_information.docx
 ```
 
-扫描后逐项确认“正文 / SI / CSV或Excel / 附件”。存在多个正文候选时，必须先确定正文。复用原解析缓存时选择“复用已有 OCR 缓存”，或提供既有工作台导出的 `medchem-parse-v1` 解析清单；系统检查文件哈希后导入。旧 `.doc` 请优先在本地转换为 `.docx`。
+Choose **Scan** and check Main text, SI, CSV / Excel and Attachment roles. Resolve multiple main-text candidates before starting. Choose **Reuse cached OCR**, or provide a `medchem-parse-v1` manifest exported by the workbench. Referenced files are checked by hash. Convert legacy `.doc` files to `.docx` locally.
 
-## 配置模型和结构工具
+## Configure services
 
-API Base URL 填提供方的兼容接口根地址，模型名称使用该账户实际可调用的模型。支持 Chat Completions 和 Responses。API Key 与 MinerU Key 分开填写。“检查环境”只检查本地 Python/RDKit/Java/JAR 与配置是否填写，不声称已通过远程鉴权。
+Enter the compatible **API Base URL**, an available **Model name** and **API Key**. Chat Completions and Responses are supported. For document OCR choose **MinerU OCR** under **Main text parser** and enter **MinerU API key (required for OCR)**. **Check environment** checks local dependencies and the presence of settings; it does not authenticate remote APIs.
 
-在“已有解析与结构工具”填写 Java 可执行文件与 OPSIN JAR 的完整路径。可将 OPSIN 官方 JAR 放入 `third_party/`。PubChem 开关控制原结构查询；结构图 OCR 为可选功能，需预先配置 DECIMER。开启某个来源不代表每篇文献都有该来源可用，具体处理结果见 Trace。
+Under **Existing parses and structure tools**, enter Java and OPSIN JAR paths. The official JAR can be placed in `third_party/`. **Enable PubChem lookup** controls the original structure lookup. The structure-image OCR checkbox has been removed. MinerU document OCR remains available; the optional DECIMER implementation remains available to developers outside this browser flow.
 
-文章并发控制同时处理的文献数（1–16）；最大 LLM 并发控制一个任务所有文章、结构阶段和活性字段的总请求数（1–64），不会简单相乘放大。默认 2 篇 / 3 个 LLM 请求。一个服务同时执行一个任务；可暂停后切换另一个任务。
+**Concurrent articles** allows 1–16 articles. **Max LLM concurrency** limits all requests across articles and extraction stages within one run to 1–64; these limits do not multiply. Defaults are two articles and three LLM requests. One server executes one run at a time.
 
-## 两种提取流程
+## Extraction workflows
 
-经典流程保留原分类、固定活性提取、结构校核和绑定。模板决定输出关注字段，底层原版结果仍保留全部抽取内容。
+**Classic extraction** retains original classification, fixed activity extraction, verification and binding. The template selects output fields; the full original result is retained.
 
-字段工作台为每个字段设置名称、类型（定量/文字/类别）、层级（化合物/文献/系列/自动）、来源（正文/活性表格）、启用状态和提示词。SMILES、ID 等系统字段不可覆盖。“生成规范草稿”是本地模板辅助，不调用 LLM；使用者应补充终点定义和排除规则。配置可下载成 JSON，再导入其他项目。表格增强开启时，原流程追加表格摘要，自定义字段对表格进行额外检查。
+The **Field workbench** exposes each field's name, type, scope, sources, enabled state and prompt. Structure and ID fields are reserved. **Generate prompt draft** uses a local template without a model call. Add endpoint definitions and exclusions, then export / import profiles as JSON. Enhanced table verification adds table summaries and extra custom-field checks.
 
-例如 Dmax 提示词应要求作者明确报告最大降解率，不能把某一固定剂量下降解百分比或剩余蛋白比例自动当成 Dmax。新字段仍经过原文引证、数字/单位与化合物绑定校核；增加字段名并不自动证明测定结果正确。
+For example, Dmax requires an explicitly reported maximum degradation value; a percentage at one dose must not automatically become Dmax. New fields still undergo quotation, value / unit and compound-binding checks. Configuration alone does not establish scientific correctness.
 
-## 暂停、退出与续跑
+## Pause and resume
 
-点击“暂停”会停止调度后续模型请求；正在进行的请求结束或超时后保存阶段检查点。等待任务状态变为“已暂停”。浏览器关闭不影响后台任务；服务重启后读取同一 `--root` 目录即可查看历史任务。进程异常退出显示“进程中断”，可续跑。
+**Pause** stops scheduling new requests. Active requests finish or time out before checkpoints are saved; wait for **Paused**. Closing the browser does not stop workers. Restart with the same `--root` for history. Unexpected exits appear as **Interrupted**.
 
-续跑保持原任务冻结的字段、模型、表格设置和输入身份，API Key 可以重新填写。修改字段、模型、输入文件或引擎代码时新建任务，避免把旧结果冒充新配置结果。新任务可复用共享 OCR 缓存。不要删除整个运行目录中的检查点；恢复历史任务时同时保留原代码版本。
+**Resume** retains frozen fields, models, table settings and inputs; credentials may be re-entered. Create a new run after changing these settings or engine code. Preserve complete run directories and original code for historical runs. The English revision changes code fingerprints; use its archived predecessor to resume older runs. New runs can reuse OCR caches.
 
-## 结果与人工复核
+## Review and export
 
-先看“待复核”，再检查结构来源表和原文证据。`smiles_status=conflict` 表示 CSV 与原结构或多个 CSV 互相冲突，最终 SMILES 暂留空；`smiles_before_csv` 是原提取结构，`verification_before_csv` 保留原有置信度和质荷比核验。`structure_sources.csv` 每个来源单独一行，包含原 SMILES、规范 SMILES、文件、行/页与校核信息。
+Inspect the **Review queue**, structure sources and source evidence. `smiles_status=conflict` leaves final SMILES empty. `smiles_before_csv` preserves the earlier structure and `verification_before_csv` preserves confidence and mass checks. `structure_sources.csv` has one row per source with original / canonical SMILES, file, row / page and verification.
 
-本版提供审阅与导出，不在页面直接覆盖科学结果。确认修订时保存新的人工复核记录及依据，不修改原始候选；后续可在新数据版本中采纳。开发者可按结构来源协议扩展审批入口。
-
-生产任务结果与离线演示有明确标识。离线演示只验证软件流程，不代表真实论文提取准确率。真实提取需要自己的 API 和文献，按提供方计费。
+The UI supports review and export without directly overwriting scientific results. Store manual corrections and evidence separately for a new data version. JSON / SQLite / CSV retain content beyond Excel limits. Offline demos verify software behavior only; real extraction needs your own literature and billed API access.

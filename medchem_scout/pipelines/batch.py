@@ -20,7 +20,7 @@ from medchem_scout.config.settings import Settings
 from medchem_scout.core.schemas import DocumentBlock
 from medchem_scout.graph.workflow import run_pipeline
 
-# ── SI 检测关键词（匹配文件名） ──
+# SI detection keywords for filenames
 SI_KEYWORDS = (
     "si", "supp", "supporting", "esm", "moesm",
     "_sm_", "_sm.", "-sm_", "-sm.", "suppl", "_af_",
@@ -108,7 +108,7 @@ def parse_args() -> argparse.Namespace:
 
 def _is_si_pdf(path: Path) -> bool:
     name = path.name.lower()
-    # 去掉扩展名再匹配，避免 .pdf 后缀干扰
+    # Remove the extension before matching to avoid interference from .pdf.
     stem = Path(name).stem.lower() if "." in name else name
     return any(token in stem for token in SI_KEYWORDS)
 
@@ -156,16 +156,13 @@ def _sample_dirs(input_root: Path) -> list[Path]:
 
 
 def _build_jobs_for_sample(sample_dir: Path, output_root: Path) -> list[dict[str, Any]]:
-    """扫描样本文件夹中的所有 PDF 和 Word 文档，构建作业列表。
-
-    PDF 文档：用于正文和 SI（通过文件名关键词识别）。
-    Word 文档（.doc/.docx）：一律作为 SI 处理（text_only 模式提取文本流）。
-    """
+    """Scan sample directories for PDF and Word documents and build jobs.
+PDFs may be main or SI, based on filename keywords. Treat .doc/.docx as SI and extract text in text_only mode."""
     pdfs = [p for p in sample_dir.rglob("*.pdf") if p.is_file()]
     word_docs: list[Path] = []
     for pattern in ("*.doc", "*.docx"):
         word_docs.extend([p for p in sample_dir.rglob(pattern) if p.is_file()])
-    # 去重（同一文件可能匹配多个 pattern，虽然几乎不可能）
+    # Deduplicate files in case more than one pattern matches.
     word_docs = list(dict.fromkeys(word_docs))
 
     main_pdf, si_pdfs = _detect_main_and_si(pdfs)
@@ -173,7 +170,7 @@ def _build_jobs_for_sample(sample_dir: Path, output_root: Path) -> list[dict[str
     sample_out = output_root / sample_dir.name
     jobs: list[dict[str, Any]] = []
 
-    # SI doc_key 列表（方案 A：主文 full 需要等待 SI IUPAC 提取完成并融合统一 OPSIN）
+    # SI doc_key list; Plan A waits for SI IUPAC extraction before a shared OPSIN pass in the main full pipeline.
     si_doc_keys: list[str] = [f"si_{idx:02d}" for idx in range(1, len(si_pdfs) + 1)]
     for wi in range(len(word_docs)):
         si_doc_keys.append(f"si_{len(si_pdfs) + wi + 1:02d}")
@@ -191,7 +188,7 @@ def _build_jobs_for_sample(sample_dir: Path, output_root: Path) -> list[dict[str
             }
         )
 
-    # PDF SI 文档
+    # PDF supporting-information documents
     for idx, si_pdf in enumerate(si_pdfs, start=1):
         jobs.append(
             {
@@ -204,7 +201,7 @@ def _build_jobs_for_sample(sample_dir: Path, output_root: Path) -> list[dict[str
             }
         )
 
-    # Word 文档（.doc/.docx）一律作为 SI
+    # Treat all Word documents (.doc/.docx) as SI.
     for word_doc in word_docs:
         idx = len(si_pdfs) + len([j for j in jobs if j.get("source_format") == "word"]) + 1
         jobs.append(
@@ -234,26 +231,20 @@ def _read_json(path: Path) -> dict[str, Any]:
 
 
 # ──────────────────────────────────────────────────────────
-#  SI 纯文本流 IUPAC 提取（跳过 OCR，使用 PyMuPDF / Word 文本流）
+# Extract SI IUPAC names from plain text using PyMuPDF / Word text, without OCR.
 # ──────────────────────────────────────────────────────────
 
 def _extract_docx_text_via_xml(word_path: Path) -> tuple[list[DocumentBlock], str]:
-    """OOXML 兜底：直接解压 .docx 解析 word/document.xml（含文本框/header/footer）。
-
-    python-docx 高层 API 只读正文 paragraphs/tables，会漏掉文本框（<w:txbxContent>）
-    与绘图对象里的文本。本函数遍历所有 <w:p>（无论嵌套深度），拼接 <w:t> 文本，
-    能抓全 SI Word 模板（Elsevier/Springer mmc）塞在文本框里的化合物表。
-
-    仅依赖标准库 zipfile + xml.etree，跨平台、零外部依赖。
-    Returns: (blocks, method_or_error)
-    """
+    """OOXML fallback: unzip .docx and read word/document.xml, text boxes, headers and footers.
+The high-level python-docx paragraph/table API can miss w:txbxContent and drawing text. Visit every w:p recursively and concatenate w:t nodes to recover SI compound tables in Elsevier/Springer mmc text boxes.
+Uses only standard-library zipfile and xml.etree; returns (blocks, method_or_error)."""
     import zipfile
     import xml.etree.ElementTree as ET
 
-    # 用 local-name 匹配（忽略命名空间），兼容标准命名空间
-    # (http://schemas.openxmlformats.org/wordprocessingml/2006/main) 与过渡命名空间
-    # (http://purl.oclc.org/ooxml/wordprocessingml/main)；Word 2013+ 某些版本用后者，
-    # python-docx 与硬编码标准命名空间的解析器会漏掉这种文档。
+    # Match by local name, ignoring XML namespaces, to support the standard namespace
+    # http://schemas.openxmlformats.org/wordprocessingml/2006/main and the alternate namespace
+    # http://purl.oclc.org/ooxml/wordprocessingml/main used by some Word 2013+ documents;
+    # python-docx and parsers hardcoding the standard namespace can miss these documents.
     def _local(tag: str) -> str:
         return tag.rsplit("}", 1)[-1] if "}" in tag else tag
 
@@ -266,7 +257,7 @@ def _extract_docx_text_via_xml(word_path: Path) -> tuple[list[DocumentBlock], st
 
     with zf:
         names = zf.namelist()
-        # 主文档 + 页眉/页脚（word/header1.xml, word/footer1.xml ...）
+        # Main document plus headers and footers, such as word/header1.xml and word/footer1.xml.
         parts: list[str] = []
         for name in names:
             if name == "word/document.xml" or re.match(r"^word/(header|footer)\d*\.xml$", name):
@@ -283,8 +274,8 @@ def _extract_docx_text_via_xml(word_path: Path) -> tuple[list[DocumentBlock], st
                 root = ET.fromstring(xml_bytes)
             except ET.ParseError:
                 continue
-            # 遍历所有 <w:p>（含 <w:txbxContent> 文本框内的段落，root.iter 会递归进入）
-            # 用 local-name 匹配，兼容标准 + 过渡命名空间
+            # Visit every w:p, including paragraphs inside w:txbxContent text boxes, using recursive root.iter.
+            # Match local names to support both namespace variants.
             pi = 0
             for elem in root.iter():
                 if _local(elem.tag) != "p":
@@ -310,16 +301,9 @@ def _extract_si_text_for_word(
     sample_out: Path,
     doc_key: str,
 ) -> tuple[list[DocumentBlock], dict[str, Any]]:
-    """从 Word 文档（.doc/.docx）提取文本流，转为 DocumentBlock 列表。
-
-    支持:
-      - .docx: 优先 python-docx（段落+表格，保留表格结构）；若打不开或产出空 blocks
-        （内容在文本框/绘图对象里，python-docx 高层 API 抓不到），自动降级到 OOXML
-        XML 直解（遍历所有 <w:p> 含 <w:txbxContent>，抓全文本）
-      - .doc:  使用 LibreOffice 命令行转换为纯文本后解析
-
-    所有文本统一标记为 page_index=1（Word 文档无物理分页概念）。
-    """
+    """Extract Word text into DocumentBlock objects.
+For .docx, prefer python-docx paragraphs and tables, preserving table layout. If it fails or yields no blocks, parse OOXML directly, including text boxes and drawings. For .doc, convert to plain text with LibreOffice.
+All blocks use page_index=1 because Word documents have no fixed physical pagination here."""
     ext = word_path.suffix.lower()
     blocks: list[DocumentBlock] = []
     method = ""
@@ -345,7 +329,7 @@ def _extract_si_text_for_word(
                             block_type="text",
                             text=text,
                         ))
-                # ── 提取表格文本（SI 化合物名称/IUPAC/结构信息几乎全在表格里）──
+                # Extract table text; SI compound names, IUPAC names and structure information are mostly in tables.
                 for ti, table in enumerate(doc.tables):
                     for ri, row in enumerate(table.rows):
                         row_texts: list[str] = []
@@ -366,7 +350,7 @@ def _extract_si_text_for_word(
                             ))
                 method = "word_docx_text_blocks"
 
-        # ── XML 兜底：python-docx 打不开 或 产出 0 blocks（内容在文本框里）──
+        # XML fallback when python-docx cannot open the file or yields zero blocks because text is in text boxes.
         if not blocks:
             xml_blocks, xml_method = _extract_docx_text_via_xml(word_path)
             if xml_blocks:
@@ -377,7 +361,7 @@ def _extract_si_text_for_word(
                 blocks = xml_blocks
                 method = xml_method
             elif _docx_error:
-                # python-docx 失败且 XML 也失败 → 上报真实原因
+                # If both python-docx and XML parsing fail, report the actual cause.
                 cache_payload = {
                     "source_doc": str(word_path.resolve()),
                     "doc_key": doc_key,
@@ -466,16 +450,9 @@ def _extract_si_text_for_iupac(
     doc_key: str,
     settings: Settings | None = None,
 ) -> tuple[list[DocumentBlock], dict[str, Any]]:
-    """从 SI 文档中提取文本流，用于 IUPAC 提取。
-
-    支持:
-      - PDF: 使用 PyMuPDF 文本块 + 跨页拼接
-      - Word (.doc/.docx): 使用 python-docx / LibreOffice 提取段落文本
-
-    Returns:
-        (blocks, cache_payload)
-    """
-    # ── Word 文档路由 ──
+    """Extract SI text for IUPAC extraction.
+PDFs use PyMuPDF blocks with cross-page concatenation; .doc/.docx use python-docx or LibreOffice. Return (blocks, cache_payload)."""
+    # Word document routing
     ext = si_pdf_path.suffix.lower()
     if ext in WORD_EXTENSIONS:
         return _extract_si_text_for_word(
@@ -484,7 +461,7 @@ def _extract_si_text_for_iupac(
             doc_key=doc_key,
         )
 
-    # ── PDF 路由（原有逻辑） ──
+    # PDF routing using existing logic
     _settings = settings or Settings()
     try:
         blocks, diagnostics = extract_pdf_text_blocks(
@@ -507,7 +484,7 @@ def _extract_si_text_for_iupac(
     total_chars = sum(len(b.text or "") for b in blocks)
     total_pages = diagnostics.get("page_count", 0)
 
-    # 写入 SI 文本流缓存
+    # Write the SI text-stream cache.
     text_cache_path = sample_out / f"{doc_key}_si_text_stream.json"
     cache_payload = {
         "source_pdf": str(si_pdf_path.resolve()),
@@ -533,11 +510,11 @@ def _run_parse_job(
     sample_out = Path(job["sample_out"])
     sample_out.mkdir(parents=True, exist_ok=True)
 
-    # ── SI text_only 模式（或 Word 文档，只能 text_only）：跳过 OCR parse，直接缓存文本流 ──
+    # SI text_only mode, mandatory for Word documents: skip OCR parsing and cache the text stream directly.
     is_word_si = job.get("source_format") == "word"
     if bool(job.get("is_si", False)) and (si_mode == "text_only" or is_word_si):
         source_pdf = Path(job["source_pdf"])
-        _extract_si_text_for_iupac(  # 返回值 (blocks, cache) 在 parse 阶段忽略
+        _extract_si_text_for_iupac(  # Ignore the returned (blocks, cache) during the parse stage.
             si_pdf_path=source_pdf,
             sample_out=sample_out,
             doc_key=job["doc_key"],
@@ -548,7 +525,7 @@ def _run_parse_job(
             "sample_id": job["sample_id"],
             "doc_key": job["doc_key"],
             "source_pdf": str(source_pdf.resolve()),
-            "parse_json": "",  # 无 OCR parse 产物
+            "parse_json": "",  # No OCR parsing output.
             "activity_json": "",
             "final_json": "",
             "llm_log_paths": [],
@@ -630,7 +607,7 @@ def _run_cmd(
     try:
         while True:
             if should_abort and should_abort():
-                # 中断信号：立即 kill 子进程，避免阻塞退出
+                # On interruption, kill the subprocess immediately so shutdown cannot block.
                 proc.kill()
                 proc.wait()
                 raise InterruptedError("batch shutdown: subprocess killed")
@@ -645,7 +622,7 @@ def _run_cmd(
             except subprocess.TimeoutExpired:
                 continue
     except subprocess.TimeoutExpired as exc:
-        # 超时后返回非零退出码，与调用方现有的 returncode 检查逻辑兼容
+        # Return a nonzero code after timeout, compatible with existing caller returncode checks.
         partial_stderr = (exc.stderr or "") + (
             f"\n[TIMEOUT] process killed after {settings.subprocess_timeout_seconds}s"
         )
@@ -698,7 +675,7 @@ def _run_downstream_job(
     si_iupac_json = sample_out / f"{job['doc_key']}_si_iupac_from_text.json"
     llm_log_paths: list[str] = []
 
-    # ── SI 文本流模式（或 Word 文档只能 text_only）：文本块 → IUPAC 提取 → staged 结构解析 → SMILES ──
+    # SI text-only route, mandatory for Word: text blocks -> IUPAC extraction -> staged resolution -> SMILES.
     is_word_si = job.get("source_format") == "word"
     if is_si and (si_mode == "text_only" or is_word_si):
         print(f"[{job['doc_key']}] start | sample={job['sample_id']} mode=si_text_only src={Path(job['source_pdf']).name}", file=sys.stderr)
@@ -735,11 +712,11 @@ def _run_downstream_job(
                 "si_compound_count": 0,
             }
 
-        # ① IUPAC 提取（断点续跑：si_iupac_json 已存在则跳过 LLM 调用）
-        # SI steps 目录用于存放 page_index / page_scope / filtered_blocks 等中间文件
+        # 1. Extract IUPAC names; resume skips LLM calls when si_iupac_json already exists.
+        # The SI steps directory stores page_index, page_scope, filtered_blocks and other intermediate files.
         si_steps_dir_for_scope = str(sample_out / "runs" / f"{job['doc_key']}_si_steps")
         if _validate_json_structure(si_iupac_json, ["records"]):
-            # 缓存命中：跳过 SI IUPAC 提取
+            # Cache hit: skip SI IUPAC extraction.
             print(f"[{job['doc_key']}] iupac-extract | cache-hit, skip LLM", file=sys.stderr)
             try:
                 si_records = json.loads(si_iupac_json.read_text(encoding="utf-8"))
@@ -763,8 +740,8 @@ def _run_downstream_job(
                 json.dumps(si_records, ensure_ascii=False, indent=2), encoding="utf-8"
             )
 
-        # ② 方案 A：SI 不再单独跑 staged structure resolution（OPSIN+repair），
-        #    IUPAC records 由主文 full 子进程统一 OPSIN（--si-iupac-json）
+        # 2. Plan A no longer runs staged OPSIN/repair independently for SI;
+        # the main full subprocess processes all IUPAC records together via --si-iupac-json.
         si_staged_json = sample_out / f"{job['doc_key']}_si_staged_structure.json"
         si_compound_count = len(si_records.get("records", [])) if isinstance(si_records.get("records", []), list) else 0
 
@@ -789,7 +766,7 @@ def _run_downstream_job(
             "si_compound_count": si_compound_count,
         }
 
-    # ── 主文档 / SI full_ocr 模式：走完整管线 ──
+    # Run the full pipeline for main documents or SI full_ocr mode.
     def with_backend_arg(base_cmd: list[str]) -> list[str]:
         if backend_override:
             return base_cmd + ["--backend", backend_override]
@@ -825,10 +802,10 @@ def _run_downstream_job(
         )
         if opsin_jar_path:
             cmd.extend(["--opsin-jar-path", opsin_jar_path])
-        # 方案 A：SI IUPAC 文件路径直接传给子进程，由子进程在 OPSIN 前 merge point 等待。
-        # 主文子进程可立即启动，与 SI 并行执行 page_scope/classify/activity/IUPAC，
-        # 只在 OPSIN 前的 SI merge point 等待 SI IUPAC 文件就绪（--si-wait-timeout）。
-        # max_workers=1 时 main() 传 si_wait_timeout=0，子进程跳过等待避免死锁。
+        # Plan A passes SI IUPAC paths to the subprocess, which waits at the pre-OPSIN merge point.
+        # The main subprocess can start immediately and run page_scope/classification/activity/IUPAC in parallel with SI;
+        # it waits for SI IUPAC files only at the pre-OPSIN merge point, using --si-wait-timeout.
+        # With max_workers=1, main() sets si_wait_timeout=0 to avoid deadlock.
         si_doc_keys = job.get("si_doc_keys") or []
         for si_doc_key in si_doc_keys:
             si_iupac_path = sample_out / f"{si_doc_key}_si_iupac_from_text.json"
@@ -872,7 +849,7 @@ def _run_downstream_job(
 
 
 # ──────────────────────────────────────────────────────────
-#  Pipeline 模式：parse → downstream 串行，不同文档并行
+# Pipeline mode: sequential parse -> downstream within each document, with documents processed in parallel.
 # ──────────────────────────────────────────────────────────
 
 def _run_full_job(
@@ -889,21 +866,18 @@ def _run_full_job(
     structure_llm_concurrency: int = 5,
     should_abort: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
-    """Pipeline 模式：单文档 parse → downstream 串行执行。
-
-    用于 --stage all 时，每个 worker 完成一个文档的 parse 后立即执行其 downstream，
-    与其它文档的 parse/downstream 重叠，最大化 IO 利用率。
-    """
+    """Pipeline mode processes parse -> downstream sequentially for one document.
+With --stage all, each worker starts downstream immediately after parsing, overlapping other documents to maximize I/O utilization."""
     full_start = time.perf_counter()
     sample_id = job["sample_id"]
     doc_key = job["doc_key"]
     source_pdf = str(Path(job["source_pdf"]).resolve())
 
-    # ── Step 1: Parse（断点续跑：parse 已完成则跳过） ──
+    # Step 1: parse; skip if already completed when resuming.
     parse_start = time.perf_counter()
     is_si_text_only = bool(job.get("is_si", False)) and (si_mode == "text_only" or job.get("source_format") == "word")
 
-    # 检查 parse 是否已完成
+    # Check whether parsing is complete.
     _skip_parse = False
     if is_si_text_only:
         _si_text = Path(job["sample_out"]) / f"{doc_key}_si_text_stream.json"
@@ -915,7 +889,7 @@ def _run_full_job(
             _skip_parse = True
 
     if _skip_parse:
-        # parse 已完成，跳过 OCR parse，直接恢复 parse 元信息
+        # Parsing is complete: skip OCR and restore parsing metadata.
         parse_duration_ms = 0.0
         if is_si_text_only:
             parse_result = {
@@ -1004,7 +978,7 @@ def _run_full_job(
         }
 
     # ── Step 2: Downstream ──
-    # SI text_only 没有 OCR parse_json，直接用 source_pdf
+    # SI text_only has no OCR parse_json; use source_pdf directly.
     parse_json_str = parse_result.get("parse_json", "")
     if parse_json_str:
         parse_json_path = Path(parse_json_str)
@@ -1063,7 +1037,7 @@ def _run_full_job(
     downstream_ok = downstream_result.get("status") == "ok"
     duration_ms = round((time.perf_counter() - full_start) * 1000.0, 3)
 
-    # ── 合并结果：包含 parse + downstream 元信息 ──
+    # Merge parsing and downstream metadata into the result.
     combined = dict(downstream_result)
     combined.update({
         "stage": "full_pipeline",
@@ -1085,11 +1059,8 @@ def _run_si_iupac_extraction(
     doc_key: str = "",
     si_steps_dir: str = "",
 ) -> dict[str, Any]:
-    """从 SI 文本块（由 extract_pdf_text_blocks 产出）中提取 IUPAC 名称（LLM 调用）。
-
-    不走 OCR 管线，直接使用 PyMuPDF 提取的文本流。
-    先运行 PAGE_SCOPE_AGENT 识别 SI 中的 IUPAC 页码，再按页过滤后提取。
-    """
+    """Extract IUPAC names from SI text blocks using the LLM.
+Use PyMuPDF text directly without OCR. First run PAGE_SCOPE_AGENT to find IUPAC pages, then filter blocks by page before extraction."""
     from medchem_scout.clients.llm_client import QwenLLMClient
     from medchem_scout.core.prompt_loader import PromptLoader
     from medchem_scout.agents.iupac_extractor_agent import IUPACExtractorAgent
@@ -1105,7 +1076,7 @@ def _run_si_iupac_extraction(
     prompt_file = PROJECT_ROOT / "medchem_scout" / "prompts" / "extraction_prompts.yaml"
     prompt_loader = PromptLoader(prompt_file)
 
-    # ① SI page_index + page_scope — 识别 SI 中的 IUPAC 页码
+    # 1. SI page_index and page_scope identify IUPAC pages.
     si_page_idx = build_page_index(list(blocks), max_excerpt_chars=800)
     si_scope_agent = PageScopeAgent(
         llm_client=llm_client if settings.page_scope_enabled else None,
@@ -1117,7 +1088,7 @@ def _run_si_iupac_extraction(
         total_pages=int(si_page_idx.get("total_pages", 0) or 0),
     )
 
-    # 持久化 SI page_scope 结果供审计
+    # Persist SI page_scope results for auditing.
     if si_steps_dir:
         si_steps_path = Path(si_steps_dir)
         si_steps_path.mkdir(parents=True, exist_ok=True)
@@ -1131,7 +1102,7 @@ def _run_si_iupac_extraction(
     _si_total = int(si_page_idx.get("total_pages", 0) or 0)
     si_iupac_pgs = set(si_scope_result.get("iupac_scope", {}).get("expanded_pages", []) or [])
     if not si_iupac_pgs:
-        # 置信度门控：与正文保持一致的 fallback 策略
+        # Apply the same confidence-gating fallback as the main text.
         si_iupac_skip = should_skip_extraction(
             si_scope_result.get("iupac_scope", {}),
             threshold=settings.page_scope_confidence_threshold,
@@ -1140,19 +1111,19 @@ def _run_si_iupac_extraction(
             print(f"[SI-scope] {doc_key}: page_scope identified no IUPAC pages (total {_si_total} pages), skipping IUPAC extraction", file=sys.stderr)
             si_iupac_pgs = set()
         else:
-            # 1-based：与主文/H1 修复保持一致，避免漏掉 SI 最后一页
+            # Use one-based pages, consistent with the main-text/H1 fix, to retain the final SI page.
             si_iupac_pgs = set(range(1, _si_total + 1)) if _si_total > 0 else set()
             print(f"[SI-scope] {doc_key}: low confidence, fallback to all {_si_total} pages", file=sys.stderr)
     else:
         print(f"[SI-scope] {doc_key}: page_scope identified IUPAC pages {sorted(si_iupac_pgs)} (of {_si_total})", file=sys.stderr)
 
-    # ② 过滤 SI blocks 到 IUPAC 页码
+    # 2. Filter SI blocks to IUPAC pages.
     si_iupac_blocks = [b for b in blocks if (b.page_index or 0) in si_iupac_pgs]
     if not si_iupac_blocks:
         print(f"[SI-scope] {doc_key}: no blocks on identified IUPAC pages, skipping", file=sys.stderr)
         return {"records": [], "warnings": [f"SI page_scope found no IUPAC pages (total SI pages={_si_total})"]}
 
-    # 设置 LLM 日志上下文
+    # Set LLM logging context.
     llm_client.set_log_context({
         "script": "run_batch_from_folder",
         "stage": "si_iupac_text_only",
@@ -1199,8 +1170,8 @@ def _load_existing_parse_meta(job: dict[str, Any]) -> tuple[Path | None, Path | 
         except Exception:
             pass
 
-    # parse_meta 中的 run_dir 不存在时，回退到当前 sample_out/runs 下的实际 run_id 目录，
-    # 而非 parse_json.parent.parent（那是 output_root，会导致多个 sample 共用同一个 steps 目录）。
+    # If parse_meta.run_dir is absent, use the actual run_id directory under sample_out/runs,
+    # not parse_json.parent.parent: that is output_root and would share steps across samples.
     runs_dir = sample_out / "runs"
     if runs_dir.is_dir():
         run_id_dirs = [
@@ -1208,7 +1179,7 @@ def _load_existing_parse_meta(job: dict[str, Any]) -> tuple[Path | None, Path | 
             if d.is_dir() and not d.name.startswith("_") and d.name != "steps"
         ]
         if run_id_dirs:
-            # 选最近的 run 目录
+            # Select the most recent run directory.
             fallback_run_dir = max(run_id_dirs, key=lambda p: p.stat().st_mtime)
             return parse_json, fallback_run_dir
     fallback_run_dir = runs_dir
@@ -1216,14 +1187,12 @@ def _load_existing_parse_meta(job: dict[str, Any]) -> tuple[Path | None, Path | 
 
 
 # ──────────────────────────────────────────────────────────
-#  完整性检查 / 残留清理（用于断点续跑）
+# Integrity checks and residual-output cleanup for resuming
 # ──────────────────────────────────────────────────────────
 
 def _validate_json_structure(path: Path, required_keys: list[str]) -> bool:
-    """检查 JSON 文件是否存在、可解析、且包含必需的顶层键。
-
-    仅做最低限度结构验证，不做深度内容校验。
-    """
+    """Check that JSON exists, parses and contains required top-level keys.
+This is minimal structural validation, not deep content verification."""
     if not path.exists() or not path.is_file():
         return False
     try:
@@ -1241,13 +1210,8 @@ def _check_doc_completeness(
     downstream_mode: str,
     si_mode: str,
 ) -> str:
-    """检查单个 doc 的产物是否完整。
-
-    Returns:
-        "complete"   — 产物齐全且结构有效，可以跳过
-        "incomplete" — 有部分产物但残缺/损坏，需要清空重跑
-        "missing"    — 没有任何产物，正常执行
-    """
+    """Check whether one document's artifacts are complete.
+Return complete for structurally valid complete outputs, incomplete for partial/corrupt outputs needing recovery, or missing when no outputs exist."""
     sample_out = Path(job["sample_out"])
     doc_key = job["doc_key"]
     is_si = bool(job.get("is_si", False))
@@ -1260,7 +1224,7 @@ def _check_doc_completeness(
     if not has_any_output:
         return "missing"
 
-    # ── parse_only：只检查 parse 产物 ──
+    # parse_only: check parsing artifacts only.
     if stage == "parse_only":
         if is_si and (si_mode == "text_only" or is_word_si):
             si_text = sample_out / f"{doc_key}_si_text_stream.json"
@@ -1273,19 +1237,19 @@ def _check_doc_completeness(
                 return "complete"
             return "incomplete"
 
-    # ── downstream_only / all：检查 downstream 产物 ──
+    # downstream_only / all: check downstream artifacts.
     if is_si and (si_mode == "text_only" or is_word_si):
-        # 方案 A：SI 只产 IUPAC records（OPSIN 由主文统一跑）
+        # Plan A produces only IUPAC records for SI; the main document runs OPSIN for all records.
         si_iupac_json = sample_out / f"{doc_key}_si_iupac_from_text.json"
         if _validate_json_structure(si_iupac_json, ["records"]):
             return "complete"
-        # 有 si_text_stream 但没有 si_iupac → incomplete
+        # si_text_stream without si_iupac is incomplete.
         si_text = sample_out / f"{doc_key}_si_text_stream.json"
         if si_text.exists():
             return "incomplete"
         return "missing"
     else:
-        # 主文档 或 SI full_ocr
+        # Main document or SI full_ocr
         if downstream_mode in {"full"}:
             final_json = sample_out / f"{doc_key}_final_output_from_parse.json"
             if _validate_json_structure(final_json, ["compounds"]):
@@ -1307,19 +1271,13 @@ def _check_doc_completeness(
 
 
 def _cleanup_doc_outputs(job: dict[str, Any]) -> list[str]:
-    """清理指定 doc_key 的所有残留产物和 runs 目录。
-
-    删除 sample_out 下所有以 {doc_key}_ 开头的文件，
-    以及 runs/{doc_key}_* 子目录。
-
-    Returns:
-        被删除的路径列表（用于日志）
-    """
+    """Remove residual artifacts and run directories for doc_key.
+Delete sample_out/{doc_key}_* files and runs/{doc_key}_* directories. Return deleted paths for logging."""
     sample_out = Path(job["sample_out"])
     doc_key = job["doc_key"]
     deleted: list[str] = []
 
-    # 删除 {doc_key}_* 文件
+    # Delete {doc_key}_* files.
     if sample_out.exists():
         for f in sample_out.iterdir():
             if f.is_file() and f.name.startswith(f"{doc_key}_"):
@@ -1329,7 +1287,7 @@ def _cleanup_doc_outputs(job: dict[str, Any]) -> list[str]:
                 except OSError:
                     pass
 
-    # 删除 runs/{doc_key}_* 子目录
+    # Delete runs/{doc_key}_* subdirectories.
     runs_dir = sample_out / "runs"
     if runs_dir.exists():
         for d in runs_dir.iterdir():
@@ -1343,7 +1301,7 @@ def _cleanup_doc_outputs(job: dict[str, Any]) -> list[str]:
     return deleted
 
 
-# parse 产物文件名模式（下游不应删除的基础产物）
+# Parsing-artifact filename patterns protected from downstream cleanup.
 _PARSE_ARTIFACT_PATTERNS = (
     "_parse_layout_output.json",
     "_parse_meta.json",
@@ -1353,27 +1311,20 @@ _PARSE_ARTIFACT_PATTERNS = (
 
 
 def _cleanup_downstream_outputs(job: dict[str, Any]) -> list[str]:
-    """仅清理下游产物，保留 parse 基础产物。
-
-    用于 downstream_only 模式：parse 产物是外部输入，不能删除。
-    只删除 _final_output、_activity、_si_staged_structure 等下游产出文件
-    以及 runs/{doc_key}_* 子目录。
-
-    Returns:
-        被删除的路径列表（用于日志）
-    """
+    """Remove downstream artifacts while preserving parsing inputs.
+In downstream_only mode, parsing outputs are external inputs. Remove only _final_output, _activity, _si_staged_structure and related downstream files plus runs/{doc_key}_* directories. Return deleted paths for logging."""
     sample_out = Path(job["sample_out"])
     doc_key = job["doc_key"]
     deleted: list[str] = []
 
-    # 删除 {doc_key}_* 文件，但跳过 parse 产物
+    # Delete {doc_key}_* files except parsing artifacts.
     if sample_out.exists():
         for f in sample_out.iterdir():
             if not f.is_file():
                 continue
             if not f.name.startswith(f"{doc_key}_"):
                 continue
-            # 保留 parse 产物
+            # Preserve parsing artifacts.
             if any(f.name.endswith(pat) for pat in _PARSE_ARTIFACT_PATTERNS):
                 continue
             try:
@@ -1382,7 +1333,7 @@ def _cleanup_downstream_outputs(job: dict[str, Any]) -> list[str]:
             except OSError:
                 pass
 
-    # 删除 runs/{doc_key}_* 子目录
+    # Delete runs/{doc_key}_* subdirectories.
     runs_dir = sample_out / "runs"
     if runs_dir.exists():
         for d in runs_dir.iterdir():
@@ -1397,14 +1348,8 @@ def _cleanup_downstream_outputs(job: dict[str, Any]) -> list[str]:
 
 
 def _delete_final_output_only(job: dict[str, Any]) -> bool:
-    """断点续跑模式：只删除残缺的 final output 和 INTERRUPTED 文件。
-
-    保留 parse_layout_output、parse_meta、steps 目录（含所有 checkpoint 文件），
-    以及 SI IUPAC json。run_full_from_parse.py 的 checkpoint 逻辑会跳过已完成的步骤。
-
-    Returns:
-        True 如果删除了任何文件
-    """
+    """Resume cleanup removes only incomplete final outputs and INTERRUPTED files.
+Preserve parse_layout_output, parse_meta, steps/checkpoints and SI IUPAC JSON. run_full_from_parse.py reuses completed stages. Return True if any file was deleted."""
     sample_out = Path(job["sample_out"])
     doc_key = job["doc_key"]
     deleted_any = False
@@ -1412,7 +1357,7 @@ def _delete_final_output_only(job: dict[str, Any]) -> bool:
     if not sample_out.exists():
         return False
 
-    # 删除残缺的 final output（可能存在但不完整/损坏）
+    # Delete incomplete final outputs, which may exist but be truncated or corrupt.
     final_json = sample_out / f"{doc_key}_final_output_from_parse.json"
     if final_json.exists():
         try:
@@ -1421,7 +1366,7 @@ def _delete_final_output_only(job: dict[str, Any]) -> bool:
         except OSError:
             pass
 
-    # 删除 INTERRUPTED 文件（_save_partial_and_exit 的产物）
+    # Delete INTERRUPTED files created by _save_partial_and_exit.
     interrupted_json = sample_out / f"{doc_key}_final_output_from_parse_INTERRUPTED.json"
     if interrupted_json.exists():
         try:
@@ -1433,15 +1378,15 @@ def _delete_final_output_only(job: dict[str, Any]) -> bool:
     return deleted_any
 
 
-# 模块级优雅中断标志：main() 主线程与 _run_downstream_job 工作线程共享，
-# 避免工作线程引用 main() 局部变量导致 NameError。
+# A module-level graceful-shutdown flag is shared by main() and _run_downstream_job threads,
+# avoiding NameError from workers trying to access a main() local variable.
 _batch_shutdown = False
 
 
 def main() -> int:
     args = parse_args()
 
-    # ── 优雅中断处理器（批处理模式） ──
+    # Graceful interruption handler for batch mode
     global _batch_shutdown
     _batch_shutdown = False
 
@@ -1449,9 +1394,9 @@ def main() -> int:
         global _batch_shutdown
         if _batch_shutdown:
             print("\n[ABORT] 第二次中断信号，强制退出。", file=sys.stderr)
-            # sys.exit(1) 抛出的 SystemExit 会被 `with ThreadPoolExecutor` 的
-            # __exit__ -> shutdown(wait=True) 阻塞，导致进程挂死；
-            # 因此二次中断直接 os._exit 强制终止进程，绕过 executor 清理。
+            # SystemExit raised by sys.exit(1) can be blocked by ThreadPoolExecutor
+            # __exit__ -> shutdown(wait=True), leaving the process hung;
+            # therefore a second interruption uses os._exit to bypass executor cleanup and terminate immediately.
             os._exit(1)
         _batch_shutdown = True
         print(
@@ -1473,7 +1418,7 @@ def main() -> int:
     manifest_path = output_root / "batch_manifest.jsonl"
     start_all = time.perf_counter()
 
-    # ── 写入 manifest 头部：运行命令与配置 ──
+    # Write the invocation and configuration to the manifest header.
     run_meta = {
         "stage": "_meta",
         "run_command": " ".join(sys.argv),
@@ -1488,7 +1433,7 @@ def main() -> int:
     for sample_dir in sample_dirs:
         all_jobs.extend(_build_jobs_for_sample(sample_dir=sample_dir, output_root=output_root))
 
-    # 打印启动摘要（区分文件夹和文档数，区分 PDF 和 Word 格式）
+    # Print a startup summary separating directory/document counts and PDF/Word formats.
     si_count = sum(1 for j in all_jobs if j.get("is_si", False))
     main_count = len(all_jobs) - si_count
     word_count = sum(1 for j in all_jobs if j.get("source_format") == "word")
@@ -1511,7 +1456,7 @@ def main() -> int:
         _write_manifest_line(manifest_path=manifest_path, payload=empty_summary)
         return 0
 
-    # ── 完整性检查：跳过已完成文档，清理残缺产物 ──
+    # Integrity check: skip complete documents and remove incomplete outputs.
     skipped_complete: list[dict[str, Any]] = []
     cleaned_incomplete: list[dict[str, Any]] = []
     jobs_to_run: list[dict[str, Any]] = []
@@ -1526,18 +1471,18 @@ def main() -> int:
             skipped_complete.append(job)
         elif status == "incomplete":
             if args.stage == "downstream_only":
-                # downstream_only 模式下 parse 文件是外部输入，不能删除
-                # 只删除下游产物（_final_output / _activity / _si_staged 等）
-                # 保留 _parse_layout_output 和 _parse_meta
+                # In downstream_only mode, parsing files are external inputs and must not be deleted.
+                # Delete downstream artifacts only: _final_output, _activity, _si_staged, etc.
+                # Preserve _parse_layout_output and _parse_meta.
                 deleted_paths = _cleanup_downstream_outputs(job)
                 cleaned_incomplete.append(job)
                 jobs_to_run.append(job)
                 if deleted_paths:
                     print(f"  [清理] {job['sample_id']}/{job['doc_key']}: 删除 {len(deleted_paths)} 个残留下游产物，将重新运行")
             else:
-                # all 阶段：断点续跑——保留 parse + steps + checkpoints，
-                # 只删除残缺的 final output 和 INTERRUPTED 文件，
-                # run_full_from_parse.py 的 checkpoint 逻辑会跳过已完成的步骤
+                # Resume in all mode preserves parsing, steps and checkpoints,
+                # deleting only incomplete final outputs and INTERRUPTED files;
+                # run_full_from_parse.py checkpoints skip completed stages.
                 _deleted_final = _delete_final_output_only(job)
                 cleaned_incomplete.append(job)
                 jobs_to_run.append(job)
@@ -1577,8 +1522,8 @@ def main() -> int:
         return 0
 
     max_workers = max(int(args.max_workers or 1), 1)
-    # 方案 A：主文 full 需等待同 sample 的 SI IUPAC 提取完成后再统一 OPSIN。
-    # max_workers=1 时无法并行运行 SI job，等待会死锁 → 不等待（SI 融合降级跳过）。
+    # Plan A waits for the same sample's SI IUPAC extraction before running shared OPSIN.
+    # With max_workers=1, SI cannot run concurrently; skip waiting to avoid deadlock, omitting SI fusion in this mode.
     si_wait_timeout = 0.0 if max_workers <= 1 else 3600.0
     parse_results: dict[tuple[str, str], dict[str, Any]] = {}
     summary = {
@@ -1594,8 +1539,8 @@ def main() -> int:
         "manifest_path": str(manifest_path),
     }
 
-    # ── 进度跟踪工具 ──
-    STUCK_TIMEOUT_SEC = 180  # 3分钟无进展视为卡住
+    # Progress tracking helpers
+    STUCK_TIMEOUT_SEC = 180  # Treat three minutes without progress as stalled.
     def _print_progress(stage_name: str, done: int, total: int, last_time_ref: list[float]) -> None:
         now = time.perf_counter()
         elapsed_since_last = now - last_time_ref[0]
@@ -1608,7 +1553,7 @@ def main() -> int:
         last_time_ref[0] = now
 
     def _print_job_done(job: dict[str, Any], result: dict[str, Any]) -> None:
-        """每个 job 完成时打印文件夹/doc_key/状态/耗时，方便定位哪个项目完成了。"""
+        """Print directory, doc_key, status and duration when each job completes."""
         sid = job.get("sample_id", "?")
         doc_key = job.get("doc_key", "?")
         status = result.get("status", "?")
@@ -1618,14 +1563,14 @@ def main() -> int:
         err_str = f" | err={err[:100]}" if err else ""
         print(f"  [done] {sid}/{doc_key} | {status} | {dur_str}{err_str}")
 
-    # ── 统计每个样本文件夹的 job 数量，用于按文献组显示进度 ──
+    # Count jobs per sample directory to display progress by article group.
     sample_job_total: dict[str, int] = {}
     for job in jobs_to_run:
         sid = job["sample_id"]
         sample_job_total[sid] = sample_job_total.get(sid, 0) + 1
 
     if args.stage == "parse_only":
-        # ── parse_only：仅并行执行 parse ──
+        # parse_only: run parsing tasks in parallel.
         sample_job_done: dict[str, int] = {sid: 0 for sid in sample_job_total}
 
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
@@ -1673,7 +1618,7 @@ def main() -> int:
                 if sample_job_done[sid] == sample_job_total[sid]:
                     parse_folders_done += 1
                 _print_progress("parse", parse_folders_done, parse_total_folders, parse_last_time)
-                # ── 中断检查 ──
+                # Check for interruption.
                 if _batch_shutdown:
                     print("\n[INFO] 批处理已中断，正在保存 manifest...", file=sys.stderr)
                     break
@@ -1686,13 +1631,13 @@ def main() -> int:
         print(f"[parse] 完成 | {summary['parse_success']}/{parse_total_jobs} 文档成功, {summary['parse_failed']} 失败, 共 {parse_total_folders} 个文献组")
 
     elif args.stage == "downstream_only":
-        # ── downstream_only：仅并行执行 downstream ──
+        # downstream_only: run downstream tasks in parallel.
         downstream_jobs: list[tuple[dict[str, Any], Path, Path]] = []
         for job in jobs_to_run:
             parse_json: Path | None = None
             run_dir: Path | None = None
 
-            # ── SI text_only 模式（或 Word 文档）：跳过 OCR parse，直接走文本流 ──
+            # SI text_only or Word documents: use the text stream directly without OCR parsing.
             if bool(job.get("is_si", False)) and (args.si_mode == "text_only" or job.get("source_format") == "word"):
                 parse_json = Path(job["source_pdf"]).with_suffix(".pdf")
                 run_dir = output_root / job["sample_id"] / "runs"
@@ -1746,7 +1691,7 @@ def main() -> int:
                 for job, parse_json, run_dir in downstream_jobs
             }
             downstream_results: dict[tuple[str, str], dict[str, Any]] = {}
-            # 按文献组统计进度
+            # Track progress by article group.
             ds_sample_job_total: dict[str, int] = {}
             for job_ds, _, _ in downstream_jobs:
                 sid = job_ds["sample_id"]
@@ -1786,7 +1731,7 @@ def main() -> int:
                 if ds_sample_job_done[sid] == ds_sample_job_total[sid]:
                     downstream_folders_done += 1
                 _print_progress("downstream", downstream_folders_done, downstream_total_folders, downstream_last_time)
-                # ── 中断检查 ──
+                # Check for interruption.
                 if _batch_shutdown:
                     print("\n[INFO] 批处理已中断，正在保存 manifest...", file=sys.stderr)
                     break
@@ -1799,12 +1744,12 @@ def main() -> int:
         print(f"[downstream] 完成 | {summary['downstream_success']}/{downstream_total_jobs} 文档成功, {summary['downstream_failed']} 失败, 共 {downstream_total_folders} 个文献组")
 
     elif args.stage == "all":
-        # ── Pipeline 模式：每个 worker 负责一个文档的 parse → downstream 串行 ──
+        # Pipeline mode: each worker performs parse -> downstream sequentially for one document.
         pipeline_parse_ok = 0
         pipeline_parse_fail = 0
         pipeline_ds_ok = 0
         pipeline_ds_fail = 0
-        # 正文与 SI 分别统计
+        # Count main and SI documents separately.
         main_parse_ok = main_parse_fail = main_ds_ok = main_ds_fail = 0
         si_parse_ok = si_parse_fail = si_ds_ok = si_ds_fail = 0
         sample_job_done: dict[str, int] = {sid: 0 for sid in sample_job_total}
@@ -1901,7 +1846,7 @@ def main() -> int:
                 if sample_job_done[sid] == sample_job_total[sid]:
                     pipeline_folders_done += 1
                 _print_progress("pipeline", pipeline_folders_done, pipeline_total_folders, pipeline_last_time)
-                # ── 中断检查 ──
+                # Check for interruption.
                 if _batch_shutdown:
                     print("\n[INFO] 批处理已中断，正在保存 manifest...", file=sys.stderr)
                     break
@@ -1910,7 +1855,7 @@ def main() -> int:
         summary["parse_failed"] = pipeline_parse_fail
         summary["downstream_success"] = pipeline_ds_ok
         summary["downstream_failed"] = pipeline_ds_fail
-        # 正文与 SI 分开写入 summary
+        # Write separate main and SI summaries.
         summary["main_parse_ok"] = main_parse_ok
         summary["main_parse_fail"] = main_parse_fail
         summary["main_downstream_ok"] = main_ds_ok
@@ -1919,7 +1864,7 @@ def main() -> int:
         summary["si_parse_fail"] = si_parse_fail
         summary["si_downstream_ok"] = si_ds_ok
         summary["si_downstream_fail"] = si_ds_fail
-        # 仅统计作为文献组的 sample（排除纯 SI samples 对总数的影响）
+        # Count only samples representing article groups, excluding SI-only samples from the total.
         total_docs = len(jobs_to_run)
         si_total = si_parse_ok + si_parse_fail
         if si_total > 0:
@@ -1927,7 +1872,7 @@ def main() -> int:
         else:
             print(f"[pipeline] 完成 | parse: {pipeline_parse_ok}/{total_docs} 成功 {pipeline_parse_fail} 失败, downstream: {pipeline_ds_ok}/{total_docs} 成功 {pipeline_ds_fail} 失败, 共 {pipeline_total_folders} 个文献组")
 
-    # ── 中断检查：跳过后续后处理（SI 合并 / CSV override / backfill） ──
+    # On interruption, skip remaining SI merging, CSV processing and backfill.
     if _batch_shutdown:
         summary["interrupted"] = True
         summary["note"] = "batch_interrupted_before_postprocessing"
@@ -1935,9 +1880,9 @@ def main() -> int:
         print(json.dumps(summary, ensure_ascii=False, indent=2))
         return 0
 
-    # ── 后处理：CSV authoritative SMILES override + SMILES backfill ──
-    # (方案 A：SI IUPAC records 已通过主文 full 子进程的 --si-iupac-json 融合进主文 final，
-    #  此处不再单独合并 SI；CSV override 与 backfill 作用于已融合的主文化合物)
+    # Post-processing: CSV SMILES reconciliation and SMILES backfill.
+    # Plan A already fuses SI IUPAC records into the main result via --si-iupac-json;
+    # do not merge SI again here. CSV processing and backfill use the fused main-document compounds.
     if args.stage != "parse_only":
         si_merge_total = 0
         si_smiles_added = 0
@@ -1950,7 +1895,7 @@ def main() -> int:
             if not main_final_path.exists():
                 continue
 
-            # 加载主文最终输出（已含 SI 融合）
+            # Load the final main output, including SI fusion.
             try:
                 main_payload = _read_json(main_final_path)
             except Exception:
@@ -1960,8 +1905,8 @@ def main() -> int:
             if not isinstance(merged_compounds, list):
                 merged_compounds = []
 
-            # ── CSV authoritative SMILES override：权威 Compound→SMILES 绑定 ──
-            # 优先于 SMILES backfill，减少 backfill 工作量
+            # Reconcile CSV Compound-to-SMILES bindings with the extracted structures.
+            # Run before SMILES backfill to reduce backfill work.
             csv_smiles_overrides: dict[str, Any] = {}
             try:
                 from medchem_scout.pipelines.full_from_parse import find_and_load_csv_smiles, apply_csv_smiles_overrides
@@ -1989,7 +1934,7 @@ def main() -> int:
                 csv_smiles_overrides = {"stage": "csv_smiles_override", "error": str(exc)}
                 main_payload["csv_smiles_diagnostics"] = csv_smiles_overrides
 
-            # ── SI 合并后 SMILES backfill：补全仍缺 SMILES 的化合物 ──
+            # After SI fusion, backfill compounds still missing SMILES.
             backfill_diagnostics: dict[str, Any] = {}
             _settings = Settings()
             if _settings.smiles_backfill_enabled and _settings.dashscope_api_key:
@@ -2004,7 +1949,7 @@ def main() -> int:
                     prompt_file = PROJECT_ROOT / "medchem_scout" / "prompts" / "extraction_prompts.yaml"
                     pl = PromptLoader(prompt_file)
 
-                    # 加载主文 layout_blocks
+                    # Load main-document layout_blocks.
                     parse_json_str = str(main_result.get("parse_json", "") or "").strip()
                     layout_blocks: list[dict[str, Any]] = []
                     if parse_json_str:
@@ -2048,7 +1993,7 @@ def main() -> int:
 
             main_payload["backfill_diagnostics"] = backfill_diagnostics
 
-            # 写回结果
+            # Write results back.
             _write_json(main_final_path, main_payload)
 
             si_merge_total += 1
@@ -2057,7 +2002,7 @@ def main() -> int:
                 if isinstance(c, dict) and str(c.get("smiles", "") or "").strip()
             )
 
-            # 追加后处理事件到 manifest
+            # Append post-processing events to the manifest.
             _write_manifest_line(manifest_path=manifest_path, payload={
                 "stage": "postprocess",
                 "sample_id": sample_id,

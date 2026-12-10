@@ -25,7 +25,7 @@ def parse_json(text):
         text = text.split('\n', 1)[1].rsplit('```', 1)[0].strip()
     result = json.loads(text)
     if not isinstance(result, dict):
-        raise ValueError('VLM 必须返回 JSON 对象')
+        raise ValueError('VLM must return a JSON object')
     return result
 
 
@@ -104,7 +104,7 @@ class VisionClient:
                 retryable = error['status_code'] in {429, 500, 502, 503, 504} or any(
                     name in type(exc).__name__.lower() for name in ('timeout', 'connection'))
                 if not retryable or attempt >= self.settings.llm_max_retries:
-                    raise RuntimeError(f"{stage}: {error['error_type']}，详见 logs，请求 {request_id}") from None
+                    raise RuntimeError(f"{stage}: {error['error_type']}; see logs, request {request_id}") from None
                 delay = min(30, 2 ** attempt)
                 if getattr(self, 'stop', None) is not None:
                     self.stop.wait(delay)
@@ -114,7 +114,7 @@ class VisionClient:
 
     def check_stop(self):
         if getattr(self, 'stop', None) is not None and self.stop.is_set():
-            raise InterruptedError('图片提取已暂停')
+            raise InterruptedError('Image extraction paused')
 
     @staticmethod
     def event(logs, payload):

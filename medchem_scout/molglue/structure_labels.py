@@ -17,7 +17,7 @@ class StructureLabels:
             for pattern in rule['patterns']:
                 query = Chem.MolFromSmiles(pattern['smiles'])
                 if query is None:
-                    raise ValueError(f'结构规则无效: {field}/{pattern["label"]}')
+                    raise ValueError(f"Invalid structure rule: {field}/{pattern['label']}")
                 self.queries[field].append((pattern, query))
 
     def classify(self, smiles):

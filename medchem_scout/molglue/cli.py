@@ -13,10 +13,10 @@ from medchem_scout.core.checkpoints import atomic_json, read_json
 
 
 def main():
-    parser = argparse.ArgumentParser(description='MolGlueDB CSV字段提取与人工复核')
+    parser = argparse.ArgumentParser(description='MolGlueDB CSV field extraction and manual review')
     sub = parser.add_subparsers(dest='command', required=True)
     run = sub.add_parser('run')
-    run.add_argument('input', help='单文件或每个子目录为一篇文献的目录')
+    run.add_argument('input', help='A single file or a directory with one article per subfolder')
     run.add_argument('--si', nargs='*', default=[])
     run.add_argument('--compound-csv', nargs='*', default=[])
     run.add_argument('--output', required=True)
@@ -25,16 +25,16 @@ def main():
     run.add_argument('--backend', choices=['mineru', 'paddleocr_vl', 'local_text'], default='mineru')
     run.add_argument('--document-workers', type=int, default=2)
     run.add_argument('--parse-workers', type=int, default=2)
-    run.add_argument('--agent-workers', type=int, default=4, help='每篇文章LLM请求总上限')
+    run.add_argument('--agent-workers', type=int, default=4, help='Total LLM request limit per article')
     run.add_argument('--iupac-workers', type=int, default=2)
     run.add_argument('--field-workers', type=int, default=2)
     run.add_argument('--global-llm-workers', type=int, default=8)
-    run.add_argument('--manual-branch-concurrency', action='store_true', help='关闭自动共享名额，按IUPAC/字段各自并发上限执行')
-    run.add_argument('--no-merge-aliases', action='store_true', help='关闭同篇别名Agent核对与合并')
+    run.add_argument('--manual-branch-concurrency', action='store_true', help='Disable shared slots and use separate IUPAC / field concurrency limits')
+    run.add_argument('--no-merge-aliases', action='store_true', help='Disable within-article alias checking and merging')
     run.add_argument('--no-article-accession-fallback', action='store_true')
     run.add_argument('--no-resolve-iupac', action='store_true')
-    run.add_argument('--opsin-remote-fallback', action='store_true', help='本地 OPSIN 失败后允许在线 OPSIN')
-    run.add_argument('--pubchem-fallback', action='store_true', help='OPSIN 失败后允许 PubChem 名称查询')
+    run.add_argument('--opsin-remote-fallback', action='store_true', help='Allow online OPSIN after local OPSIN fails')
+    run.add_argument('--pubchem-fallback', action='store_true', help='Allow PubChem name lookup after OPSIN fails')
     resume = sub.add_parser('resume')
     resume.add_argument('output')
     resume.add_argument('--profile')
@@ -49,7 +49,7 @@ def main():
         return 0
     if args.command == 'run':
         if (root / 'config.json').exists():
-            parser.error('输出目录已存在任务，请用 resume 或选择新目录')
+            parser.error('The output directory already contains a run. Use resume or a new directory.')
         data = vars(args).copy()
         data['input_path'] = args.input
         if args.si or args.compound_csv:
@@ -63,7 +63,7 @@ def main():
     else:
         config = read_json(root / 'config.json')
         if not config:
-            parser.error('找不到 config.json')
+            parser.error('config.json was not found')
         migrate_concurrency(config)
         if args.profile:
             config['profile'] = load_profile(args.profile)

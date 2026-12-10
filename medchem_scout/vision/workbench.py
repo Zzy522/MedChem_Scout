@@ -23,7 +23,7 @@ def source_config(value):
     if 'articles' in data and 'run_config' in data:
         return Path(data['run_config']).resolve(), path.parent
     if 'groups' not in data:
-        raise ValueError('图片来源必须是已有任务目录/config.json或图片测试目录/manifest.json')
+        raise ValueError('Image source must be an existing run directory / config.json or image test directory / manifest.json')
     return path, None
 
 
@@ -31,30 +31,30 @@ def options(data, previous=None):
     merged = {**(previous or {}), **data}
     mode = merged.get('execution_mode', 'text')
     if mode not in MODES:
-        raise ValueError('无效提取模式')
+        raise ValueError('Invalid extraction mode')
     result = {'execution_mode': mode}
     for key, default in [('vision_source', ''), ('vision_model', ''), ('vision_single_article', ''), ('vision_instruction', '')]:
         value = merged.get(key, default)
         if not isinstance(value, str):
-            raise ValueError(key + '必须是文本')
+            raise ValueError(key + ' must be text')
         result[key] = value.strip()
     workers = merged.get('vision_workers', 1)
     if isinstance(workers, bool) or not isinstance(workers, int) or not 1 <= workers <= 8:
-        raise ValueError('图片并发数必须为1–8')
+        raise ValueError('Image concurrency must be between 1 and 8')
     result['vision_workers'] = workers
     for key in ('vision_articles', 'vision_figures'):
         value = merged.get(key, [])
         if not isinstance(value, list) or any(not isinstance(v, str) for v in value):
-            raise ValueError(key + '必须是列表')
+            raise ValueError(key + ' must be a list')
         result[key] = value
     for key in ('vision_force', 'vision_retry_failed'):
         value = merged.get(key, False)
         if not isinstance(value, bool):
-            raise ValueError(key + '必须是布尔值')
+            raise ValueError(key + ' must be a boolean')
         result[key] = value
     mapping = merged.get('vision_csv_mapping', {})
     if not isinstance(mapping, dict) or any(k not in {'article', 'document', 'compound', 'record'} or not isinstance(v, str) for k,v in mapping.items()):
-        raise ValueError('CSV映射无效')
+        raise ValueError('Invalid CSV mapping')
     result['vision_csv_mapping'] = mapping
     return result
 
@@ -63,7 +63,7 @@ def input_data(data):
     validated = options(data)
     if validated['execution_mode'] in {'images', 'supplement'}:
         if not validated['vision_source']:
-            raise ValueError('请选择已有解析任务或填写图片测试目录')
+            raise ValueError('Select an existing parse run or enter an image test directory')
         path, prepared = source_config(validated['vision_source'])
         source = read_json(path)
         selected = set(validated['vision_articles'])
@@ -71,11 +71,11 @@ def input_data(data):
         groups = [g for g in source['groups'] if (available is None or g['id'] in available) and
                   (not selected or g['name'] in selected or g['id'] in selected)]
         if selected - {v for g in groups for v in (g['name'],g['id'])}:
-            raise ValueError('选择的文章不在图片来源中')
+            raise ValueError('Selected article is absent from the image source')
         return {**data, **validated, 'groups': groups, 'backend': source.get('backend', 'mineru'),
                 'cache_directory': data.get('cache_directory') or source.get('cache_directory', '')}
     if validated['execution_mode'] == 'text_images' and data.get('backend', 'mineru') != 'mineru':
-        raise ValueError('文本＋图片模式目前需要MinerU解析后端')
+        raise ValueError('Text-and-image mode currently requires the MinerU parser')
     return {**data, **validated}
 
 
@@ -87,7 +87,7 @@ def finish_config(config, data, root):
         from medchem_scout.vision.supplement import read_table, mapping
         source = Path(data.get('vision_csv', '')).expanduser()
         if not source.is_file():
-            raise ValueError('请选择待补充CSV')
+            raise ValueError('Select the CSV to supplement')
         columns, _ = read_table(source)
         mapping(columns, config['vision_csv_mapping'])
         target = root/'source_csv.csv'
@@ -147,14 +147,14 @@ def run(root, config, stop, client=None):
         source_path, previous = source_config(config['vision_source']) if config.get('vision_source') and config['execution_mode'] != 'text_images' else (root/'config.json', None)
         if previous and not (output/'manifest.json').exists():
             if output.is_relative_to(previous):
-                raise ValueError('输出目录不能位于图片来源目录内部')
+                raise ValueError('Output directory must not be inside the image source directory')
             previous_manifest = read_json(previous/'manifest.json')
             allowed_ids = {g['id'] for g in config['groups']}
             previous_manifest['articles'] = [a for a in previous_manifest['articles'] if a['id'] in allowed_ids]
             for article in previous_manifest['articles']:
                 from medchem_scout.vision.assets import safe_name
                 if safe_name(article['folder']) != article['folder']:
-                    raise ValueError('图片来源文章目录名无效')
+                    raise ValueError('Invalid article directory name in the image source')
                 source_folder = previous/article['folder']
                 if source_folder.is_dir():
                     shutil.copytree(source_folder, output/article['folder'], ignore=shutil.ignore_patterns('*.lock'))
@@ -203,7 +203,7 @@ def run(root, config, stop, client=None):
             failed = any(s['status'] in {'error','stale_source'} for s in info.get('states', [])) or article['status'] != 'prepared'
             task = state['tasks'].setdefault(article['id'], {'name': article['name'], 'steps': {}})
             task['status'] = 'paused' if stop.is_set() else ('failed' if failed else 'completed')
-            task.setdefault('steps', {})['vision'] = {'message': info.get('progress', '缺少匹配缓存')}
+            task.setdefault('steps', {})['vision'] = {'message': info.get('progress', 'Matching cache is missing')}
         has_failures = errors or any(t.get('status') == 'failed' for t in state['tasks'].values())
         state.update(status='paused' if stop.is_set() else ('completed_with_errors' if has_failures else 'completed'),
                      vision_errors=errors, vision_available=True)

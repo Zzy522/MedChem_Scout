@@ -55,7 +55,7 @@ class SourceTests(unittest.TestCase):
         self.assertEqual([r['csv_candidates'][0]['smiles'] for r in records], ['CCO', 'CCC'])
 
     def test_missing_identity_header_rejected(self):
-        with self.assertRaisesRegex(ValueError, '不能使用行号'):
+        with self.assertRaisesRegex(ValueError, 'row-position matching is not allowed'):
             self.rows('SMILES,activity\nCCO,70%\n')
 
     def test_discover_csv_and_preflight(self):
@@ -190,7 +190,7 @@ class SourceTests(unittest.TestCase):
             pubchem.assert_not_called()
         self.assertEqual(records[0]['fields']['IUPAC'], 'original failed name')
         self.assertIn('iupac_resolution_unavailable', records[0]['review_flags'])
-        self.assertEqual(workflow.state['tasks']['doc']['steps']['pubchem']['message'], '已关闭')
+        self.assertEqual(workflow.state['tasks']['doc']['steps']['pubchem']['message'], 'Disabled')
 
     def test_pubchem_fallback_is_optional_and_preserves_both_attempts(self):
         records = [record('36', iupac='ethanol')]

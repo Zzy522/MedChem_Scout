@@ -49,9 +49,9 @@ def full_article(g,root,config,settings,stop,emit):
     final=root/'result.json';receipt=read_json(root/'complete.json',{})
     signature=digest([config['signature'],g])
     if receipt.get('signature')==signature and final.exists():
-        emit(g,'复用完整提取检查点');return read_json(final),read_json(root/'parse.json')['parsed_document']
+        emit(g,'Reusing the complete extraction checkpoint');return read_json(final),read_json(root/'parse.json')['parsed_document']
     if stop.is_set():raise InterruptedError('Paused')
-    emit(g,'解析正文与 SI');parsed=parse_main(g,root,config,settings,stop)
+    emit(g,'Parsing main text and SI');parsed=parse_main(g,root,config,settings,stop)
     args=[sys.executable,'-m','medchem_scout.pipelines.full_from_parse',str(root/'steps/02_parse_layout_output.json'),
         '--output',str(final),'--run-dir',str(root),'--si-blocks',str(root/'si_blocks.json'),
         '--structure-llm-concurrency',str(config['llm_workers']),
@@ -64,7 +64,7 @@ def full_article(g,root,config,settings,stop,emit):
     if not config.get('pubchem',True):args.append('--skip-pubchem')
     if not config.get('structure_ocr',False):args.append('--disable-structure-ocr')
     env=dict(os.environ,SCOUT_RUN_SIGNATURE=signature)
-    emit(g,'原版多来源结构与活性提取')
+    emit(g,'Original multi-source structure and activity extraction')
     with (root/'process.log').open('a',encoding='utf-8') as log:
         process=subprocess.Popen(args,stdout=log,stderr=subprocess.STDOUT,env=env,
             creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
@@ -73,7 +73,7 @@ def full_article(g,root,config,settings,stop,emit):
             files=list((root/'steps').rglob('*.json')) if (root/'steps').exists() else []
             if files:
                 name=max(files,key=lambda p:p.stat().st_mtime).name
-                if name!=latest:emit(g,('暂停中，等待当前请求结束：' if stop.is_set() else '')+name);latest=name
+                if name!=latest:emit(g,('Pausing; waiting for active requests: ' if stop.is_set() else '')+name);latest=name
             time.sleep(.5)
     if stop.is_set():raise InterruptedError('Paused')
     if process.returncode:raise RuntimeError('Original extraction process failed; see process.log')

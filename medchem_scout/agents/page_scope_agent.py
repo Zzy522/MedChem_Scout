@@ -74,15 +74,15 @@ class PageScopeAgent:
         if not isinstance(scope_payload, dict):
             return self._build_scope(1, total_pages, total_pages)
 
-        # 提取置信度（修正：0.0 不应被 `or -1` 吞掉，保持 LLM 原样数值）
+        # Extract confidence without replacing 0.0 through an `or -1` fallback; preserve the LLM value.
         conf_raw = scope_payload.get("confidence", None)
         try:
             confidence = float(conf_raw) if conf_raw is not None else -1.0
         except (TypeError, ValueError):
             confidence = -1.0
 
-        # 当 LLM 明确返回 0-0（无内容）时，无论 confidence 大小一律判为空 scope，
-        # 避免 0 被 falsy 兜底放大为全页 → 导致 iupac_skip 失效
+        # An explicit LLM page range of 0-0 means an empty scope, regardless of confidence.
+        # Do not let a falsy-zero fallback expand it to every page and invalidate iupac_skip.
         raw_start = int(scope_payload.get("start_page", 1) or 0)
         raw_end = int(scope_payload.get("end_page", 0) or 0)
         if raw_start <= 0 and raw_end <= 0:
@@ -93,7 +93,7 @@ class PageScopeAgent:
                 "expanded_end_page": 0,
                 "expanded_pages": [],
                 "page_count": 0,
-                "confidence": 0.0,  # 归零，让下游 should_skip_extraction 正确判「跳过」
+                "confidence": 0.0,  # Set the range to zero so downstream should_skip_extraction skips correctly.
             }
 
         start = int(scope_payload.get("start_page", 1) or 1)

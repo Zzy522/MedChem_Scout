@@ -60,7 +60,7 @@ class QwenLLMClient:
 
         self._log_file: Path | None = None
 
-        # thread-local log context：并行通路（结构 ∥ 活性）各自 set_log_context 互不覆盖
+        # Thread-local log context prevents parallel structure/activity branches from overwriting each other's set_log_context.
 
         self._log_context_local = threading.local()
 
@@ -220,7 +220,7 @@ class QwenLLMClient:
 
         effective_temperature = self.settings.llm_temperature if temperature is None else temperature
 
-        # 默认超时从 settings 读取（如果调用方未显式传入）
+        # Use the settings timeout unless explicitly supplied by the caller.
 
         effective_timeout = timeout if timeout is not None else self.settings.llm_timeout_seconds
 
@@ -344,21 +344,9 @@ class QwenLLMClient:
 
     ) -> str:
 
-        """带指数退避重试的 chat 调用。
-
-
-
-        仅对超时/连接/限流/服务端错误进行重试；
-
-        参数/权限/内容审核等错误直接抛出（不重试）。
-
-
-
-        Returns:
-
-            LLM 响应文本
-
-        """
+        """Call chat with exponential-backoff retries.
+Retry only timeout, connection, rate-limit and server errors. Raise parameter, permission and content-moderation errors immediately.
+Return the LLM response text."""
 
         effective_max_retries = max_retries if max_retries is not None else self.settings.llm_max_retries
 
@@ -408,7 +396,7 @@ class QwenLLMClient:
 
                 error_name = type(exc).__name__
 
-                # 判断是否可重试：超时、连接、限流、服务端错误
+                # Retry timeouts, connection failures, rate limits and server errors.
 
                 is_retryable = getattr(exc, 'status_code', None) == 429 or any(
                     token in error_name.lower()
@@ -458,7 +446,7 @@ class QwenLLMClient:
 
 
 
-        # 所有重试耗尽
+        # All retries exhausted.
 
         raise RuntimeError(
 
@@ -490,7 +478,7 @@ class QwenLLMClient:
 
         effective_temperature = self.settings.llm_temperature if temperature is None else temperature
 
-        # 使用 chat_with_retry 获得超时+重试保护
+        # Use chat_with_retry for timeout and retry handling.
 
         start_ts = time_module.perf_counter()
 
@@ -556,13 +544,13 @@ class QwenLLMClient:
 
     def _repair_json_text(text: str) -> str:
 
-        """修复 LLM 常见 JSON 语法错误（不改变语义）。"""
+        """Repair common LLM JSON syntax errors without changing meaning."""
 
-        # 尾随逗号: },] → }]   ,} → }
+        # Remove trailing commas before closing array/object delimiters.
 
         text = re.sub(r",\s*(\]|\})", r"\1", text)
 
-        # 开头多余逗号: [,{ → [{   {, → {
+        # Remove stray leading commas after opening array/object delimiters.
 
         text = re.sub(r"(\[|\{)\s*,", r"\1", text)
 
@@ -592,15 +580,15 @@ class QwenLLMClient:
 
             if isinstance(maybe, list):
 
-                # 若数组仅含一个 columns+rows 对象 → 直接解包（修复 LLM
+                # Unwrap an array containing a single columns+rows object to fix
 
-                # 返回 [{columns:..., rows:...}] 被错误包装导致解析丢失）
+                # loss of data when [{columns:..., rows:...}] is incorrectly wrapped.
 
                 if len(maybe) == 1 and isinstance(maybe[0], dict) and "columns" in maybe[0] and "rows" in maybe[0]:
 
                     return maybe[0]
 
-                # 其他数组 [{...}] → 包装为 {"activities": [...]}
+                # Wrap other arrays of objects as an activities object.
 
                 return {"activities": maybe}
 

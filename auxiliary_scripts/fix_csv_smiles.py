@@ -1,41 +1,25 @@
 #!/usr/bin/env python
-"""
-fix_csv_smiles.py — 仅重新执行 CSV SMILES 权威绑定步骤（热修复脚本）
+"""Rerun only CSV SMILES reconciliation against existing outputs.
 
-适用场景：
-  - 原始 pipeline 运行时 CSV 编码错误导致 bindings 全部丢失
-  - CSV 文件后期被修正/补充，需要对已有输出重新覆盖
-  - 单独调试/审计 CSV 绑定匹配效果，不触发其他耗时步骤
-  - 批量修复一个输出目录下所有样本的 CSV 绑定
-  - 同步更新消融实验 ablation_checkpoints 中的 CP-D/E 快照
+Use after CSV encoding failures, corrections or additions; for standalone binding audits; or for batch repairs with optional CP-D/E checkpoint updates. This script reuses the current pipeline reconciliation policy.
 
-用法:
-    # ── 单文件模式 ──
-    # 预览（不写文件）
-    python auxiliary_scripts/fix_csv_smiles.py --input runs/xxx/final_output_from_parse.json --dry-run
-
-    # 原地覆盖（自动备份 .bak）
-    python auxiliary_scripts/fix_csv_smiles.py --input runs/xxx/final_output_from_parse.json --in-place
-
-    # 输出到新文件
-    python auxiliary_scripts/fix_csv_smiles.py --input runs/xxx/final_output_from_parse.json -o fixed.json
-
-    # 启用 LLM 兜底 + 自动更新消融 checkpoint
-    python auxiliary_scripts/fix_csv_smiles.py -i final_output.json -o fixed.json --llm
-
-    # ── 批量目录模式 ──
-    # 遍历目录下所有 *_final_output_from_parse*.json，镜像输出 final_output_fixed.json
-    python auxiliary_scripts/fix_csv_smiles.py --input D:/Work/YJS/Agent/Test_pdf/JMC20_output --output D:/Work/YJS/Agent/Test_pdf/JMC20_output --llm
-
-    # 手动指定 CSV 目录
-    python auxiliary_scripts/fix_csv_smiles.py -i final_output.json --sample-dir D:/data/xxx
-
-    # 手动指定消融 checkpoint 目录
-    python auxiliary_scripts/fix_csv_smiles.py -i final_output.json -o fixed.json --ablation-dir D:/data/xxx/steps/ablation_checkpoints
-
-    # 禁用消融更新
-    python auxiliary_scripts/fix_csv_smiles.py -i final_output.json -o fixed.json --no-update-ablation
-"""
+Usage:
+  # Preview one file.
+  python auxiliary_scripts/fix_csv_smiles.py --input runs/xxx/final_output_from_parse.json --dry-run
+  # Update in place with an automatic .bak backup.
+  python auxiliary_scripts/fix_csv_smiles.py --input runs/xxx/final_output_from_parse.json --in-place
+  # Write a new file.
+  python auxiliary_scripts/fix_csv_smiles.py --input runs/xxx/final_output_from_parse.json -o fixed.json
+  # Enable LLM fallback and checkpoint updates.
+  python auxiliary_scripts/fix_csv_smiles.py -i final_output.json -o fixed.json --llm
+  # Batch discovery of *_final_output_from_parse*.json with mirrored output.
+  python auxiliary_scripts/fix_csv_smiles.py --input D:/data/batch --output D:/data/fixed --llm
+  # Explicit CSV directory.
+  python auxiliary_scripts/fix_csv_smiles.py -i final_output.json --sample-dir D:/data/article
+  # Explicit ablation directory.
+  python auxiliary_scripts/fix_csv_smiles.py -i final_output.json -o fixed.json --ablation-dir D:/data/article/steps/ablation_checkpoints
+  # Disable checkpoint updates.
+  python auxiliary_scripts/fix_csv_smiles.py -i final_output.json -o fixed.json --no-update-ablation"""
 
 from __future__ import annotations
 
@@ -50,7 +34,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-# 复用主 pipeline 中的 CSV 函数，保证行为完全一致
+# Reuse the main pipeline CSV functions to ensure identical behavior.
 from scripts.run_full_from_parse import (
     find_and_load_csv_smiles,
     apply_csv_smiles_overrides,
@@ -58,12 +42,12 @@ from scripts.run_full_from_parse import (
 )
 
 
-# ── 常量 ────────────────────────────────────────────────────────────
+# Constants
 FINAL_OUTPUT_GLOB = "*_final_output_from_parse*.json"
 ABLATION_CP_TO_UPDATE = ("CP-D_csv_after", "CP-E_backfill_after")
 ABLATION_SEARCH_MAX_PARENTS = 3
 
-# ── 参数解析 ────────────────────────────────────────────────────────
+# Argument parsing
 
 
 def parse_args() -> argparse.Namespace:
@@ -128,15 +112,11 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-# ── 文件发现 ────────────────────────────────────────────────────────
+# File discovery
 
 
 def discover_input_files(input_path: Path) -> list[Path]:
-    """发现所有需要处理的 JSON 文件。
-
-    - 单文件: 直接返回 [input_path]
-    - 目录: 递归扫描 *_final_output_from_parse*.json
-    """
+    """Find input JSON files: return a single supplied file or recursively scan a directory for *_final_output_from_parse*.json."""
     if input_path.is_file():
         return [input_path]
     if input_path.is_dir():
@@ -147,11 +127,11 @@ def discover_input_files(input_path: Path) -> list[Path]:
     raise FileNotFoundError(f"输入路径不存在: {input_path}")
 
 
-# ── JSON 加载 ────────────────────────────────────────────────────────
+# JSON loading
 
 
 def load_payload(input_path: Path) -> dict[str, Any]:
-    """加载已有的 final_output JSON。"""
+    """Load an existing final_output JSON file."""
     if not input_path.exists():
         raise FileNotFoundError(f"输入文件不存在: {input_path}")
 
@@ -170,18 +150,18 @@ def load_payload(input_path: Path) -> dict[str, Any]:
     return payload
 
 
-# ── 目录推断 ────────────────────────────────────────────────────────
+# Directory inference
 
 
 def resolve_sample_dir(payload: dict[str, Any], cli_sample_dir: str) -> Path | None:
-    """推断 CSV 所在目录。"""
+    """Infer the directory containing CSV files."""
     if cli_sample_dir:
         d = Path(cli_sample_dir).resolve()
         if not d.is_dir():
             raise NotADirectoryError(f"指定的 --sample-dir 不存在: {d}")
         return d
 
-    # 从 source_pdf 推断
+    # Infer from source_pdf.
     source_pdf = payload.get("source_pdf", "")
     if source_pdf:
         sample_dir = Path(source_pdf).resolve().parent
@@ -196,18 +176,18 @@ def resolve_sample_dir(payload: dict[str, Any], cli_sample_dir: str) -> Path | N
 def resolve_sample_dir_for_batch(
     input_path: Path, cli_sample_dir: str, payload: dict[str, Any] | None = None
 ) -> Path | None:
-    """批量模式下的 sample_dir 推断（优先 payload 的 source_pdf，其次输入文件上级目录）。"""
+    """Infer sample_dir in batch mode, preferring payload.source_pdf and then the input file's parent."""
     if cli_sample_dir:
         d = Path(cli_sample_dir).resolve()
         return d if d.is_dir() else None
 
-    # 从 payload 推断
+    # Infer from the payload.
     if payload:
         result = resolve_sample_dir(payload, "")
         if result:
             return result
 
-    # 兜底：输入文件的上级目录（批量模式下常见结构）
+    # Fallback to the input file's parent, a common batch layout.
     candidate = input_path.parent
     if any(candidate.glob("*.csv")):
         return candidate
@@ -216,14 +196,11 @@ def resolve_sample_dir_for_batch(
 
 
 def find_ablation_dir(input_path: Path, cli_ablation_dir: str) -> Path | None:
-    """自动搜索 ablation_checkpoints/ 目录。
-
-    搜索策略 (按优先级):
-      1. 命令行 --ablation-dir 手动指定
-      2. input 文件同级:  {input_parent}/ablation_checkpoints/
-      3. input 文件同级:  {input_parent}/steps/ablation_checkpoints/
-      4. 向上搜索:        {parent}/**/steps/ablation_checkpoints/
-    """
+    """Locate ablation_checkpoints in priority order:
+1. Explicit --ablation-dir.
+2. input_parent/ablation_checkpoints/.
+3. input_parent/steps/ablation_checkpoints/.
+4. Ancestor search for **/steps/ablation_checkpoints/."""
     if cli_ablation_dir:
         d = Path(cli_ablation_dir).resolve()
         if d.is_dir():
@@ -233,13 +210,13 @@ def find_ablation_dir(input_path: Path, cli_ablation_dir: str) -> Path | None:
 
     parent = input_path.parent
 
-    # 策略 1-2: 同级目录
+    # Strategies 1-2: sibling directories.
     for sub in ("ablation_checkpoints", "steps/ablation_checkpoints"):
         candidate = parent / sub
         if candidate.is_dir():
             return candidate
 
-    # 策略 3: 向上递归搜索 **/steps/ablation_checkpoints/
+    # Strategy 3: search ancestors for **/steps/ablation_checkpoints/.
     for ancestor in input_path.parents[:ABLATION_SEARCH_MAX_PARENTS]:
         for steps_dir in ancestor.glob("**/steps/ablation_checkpoints"):
             if steps_dir.is_dir():
@@ -248,11 +225,11 @@ def find_ablation_dir(input_path: Path, cli_ablation_dir: str) -> Path | None:
     return None
 
 
-# ── LLM 客户端 ──────────────────────────────────────────────────────
+# LLM client
 
 
 def build_llm_client() -> Any | None:
-    """按需构建 LLM 客户端（仅 --llm 模式下）。"""
+    """Create an LLM client only when --llm is enabled."""
     try:
         from medchem_scout.config.settings import Settings
         from medchem_scout.clients.llm_client import QwenLLMClient
@@ -265,7 +242,7 @@ def build_llm_client() -> Any | None:
     return None
 
 
-# ── 消融 Checkpoint 更新 ────────────────────────────────────────────
+# Update ablation checkpoints.
 
 
 def update_ablation_checkpoints(
@@ -273,11 +250,8 @@ def update_ablation_checkpoints(
     csv_bindings: dict[str, str],
     dry_run: bool = False,
 ) -> dict[str, int]:
-    """对 ablation_checkpoints/ 中的 CP-D/E 文件执行相同的 CSV SMILES 覆盖。
-
-    Returns:
-        {checkpoint_name: overridden_count}  (-1 表示更新失败)
-    """
+    """Apply the same CSV reconciliation to CP-D/E files in ablation_checkpoints.
+Return {checkpoint_name: overridden_count}; -1 indicates an update failure."""
     results: dict[str, int] = {}
 
     for cp_name in ABLATION_CP_TO_UPDATE:
@@ -325,7 +299,7 @@ def update_ablation_checkpoints(
     return results
 
 
-# ── 摘要输出 ────────────────────────────────────────────────────────
+# Summary output
 
 
 def summarize_diff(
@@ -334,7 +308,7 @@ def summarize_diff(
     diag: dict[str, Any],
     label: str = "CSV SMILES 覆盖",
 ) -> None:
-    """打印 CSV 覆盖前后对比摘要。"""
+    """Print a before/after summary of CSV processing."""
     overridden = diag.get("overridden", 0)
 
     print(f"\n  {'─' * 56}")
@@ -370,7 +344,7 @@ def summarize_diff(
         print(f"\n    ✅ 无需变更（CSV 绑定与现有 SMILES 一致或无绑定可匹配）")
 
 
-# ── 单文件处理核心 ──────────────────────────────────────────────────
+# Single-file processing
 
 
 def process_one_file(
@@ -381,19 +355,15 @@ def process_one_file(
     file_index: int = 0,
     total_files: int = 1,
 ) -> int:
-    """处理单个 final_output JSON 文件。
-
-    Returns:
-        overridden_count (0 表示无变更或失败)
-    """
+    """Process one final_output JSON file. Return overridden_count; zero means no change or failure."""
     prefix = f"[{file_index}/{total_files}]" if total_files > 1 else ""
 
     payload = load_payload(input_path)
 
-    # 推断 CSV 所在目录
+    # Infer the CSV directory.
     sample_dir = resolve_sample_dir(payload, args.sample_dir)
     if sample_dir is None and total_files > 1:
-        # 批量模式下，尝试从输入文件上级目录推断（兜底）
+        # In batch mode, fall back to inference from the input file's parent.
         sample_dir = resolve_sample_dir_for_batch(input_path, args.sample_dir, payload)
     if sample_dir is None:
         return 0
@@ -402,7 +372,7 @@ def process_one_file(
     print(f"    CSV 目录:  {sample_dir}")
     print(f"    化合物数:  {len(payload.get('compounds', []))}")
 
-    # ── CSV 扫描 ──
+    # Scan CSV files.
     compounds_before = [dict(c) if isinstance(c, dict) else c
                         for c in payload.get("compounds", [])]
 
@@ -425,7 +395,7 @@ def process_one_file(
 
     print(f"    ✅ 从 CSV 提取到 {len(csv_bindings)} 条绑定")
 
-    # ── 应用覆盖 ──
+    # Apply overrides.
     updated_compounds, csv_diag = apply_csv_smiles_overrides(compounds_before, csv_bindings)
     _compact_final_output(updated_compounds)
     payload["compounds"] = updated_compounds
@@ -434,11 +404,11 @@ def process_one_file(
     overridden = csv_diag.get("overridden", 0)
     summarize_diff(compounds_before, updated_compounds, csv_diag)
 
-    # ── 保存主输出 ──
+    # Save the main output.
     if not args.dry_run:
         _do_save(payload, input_path, output_path, args, prefix)
 
-    # ── 更新消融 Checkpoint ──
+    # Update ablation checkpoints.
     if args.update_ablation and csv_bindings:
         ablation_dir = find_ablation_dir(input_path, args.ablation_dir)
         if ablation_dir:
@@ -465,7 +435,7 @@ def _do_save(
     args: argparse.Namespace,
     prefix: str = "",
 ) -> None:
-    """保存输出文件。"""
+    """Save the output file."""
     if output_path:
         final_output = output_path
     elif args.in_place:
@@ -486,7 +456,7 @@ def _do_save(
     print(f"{prefix} ✅ 已写入: {final_output}")
 
 
-# ── 主入口 ──────────────────────────────────────────────────────────
+# Main entry point
 
 
 def main() -> int:
@@ -502,19 +472,19 @@ def main() -> int:
     is_batch = len(files) > 1 or input_path.is_dir()
     total = len(files)
 
-    # 批量模式参数校验
+    # Validate batch-mode arguments.
     if is_batch and args.in_place:
         print("❌ 批量模式下不支持 --in-place，请使用 --output 指定输出目录")
         return 1
 
-    # 解析输出
+    # Resolve outputs.
     output_root: Path | None = None
     if args.output:
         output_root = Path(args.output).resolve()
         if is_batch:
             output_root.mkdir(parents=True, exist_ok=True)
 
-    # 构建 LLM 客户端（仅一次）
+    # Create the LLM client once.
     llm_client = build_llm_client() if args.llm else None
     if args.llm and llm_client is None:
         print("⚠ 未检测到有效的 LLM 配置，将仅使用规则匹配")
@@ -524,12 +494,12 @@ def main() -> int:
         if output_root:
             print(f"📂 输出目录: {output_root}")
 
-    # ── 处理 ──
+    # Process inputs.
     total_overridden = 0
     total_processed = 0
 
     for i, file_path in enumerate(files, 1):
-        # 计算输出路径
+        # Determine the output path.
         if is_batch and output_root:
             rel = file_path.parent.relative_to(input_path) if input_path.is_dir() else Path(".")
             out_dir = output_root / rel
@@ -552,7 +522,7 @@ def main() -> int:
             total_overridden += overridden
         total_processed += 1
 
-    # ── 总结 ──
+    # Summary
     print(f"\n{'=' * 60}")
     print(f"🎯 处理完成: {total_processed} 个文件, 共覆盖 {total_overridden} 条 SMILES")
     if args.dry_run:
