@@ -38,6 +38,26 @@ CSV comparison preserves stereochemistry. Equivalent SMILES agree; differing str
 
 Exports include `knowledge.xlsx/json/sqlite`, compound / activity / evidence / review CSVs and `structure_sources.csv`. JSON retains full candidates and verification. Use JSON / SQLite / CSV for content exceeding Excel cell limits.
 
+## Use the library for molecular design
+
+Give **`knowledge.json` plus your design requirements** to an Agent with [DrugMasterSkills](https://github.com/Zzy522/DrugMasterSkills) (0.3.4, integration revision `scout.1` or later). The Agent handles field classification, curation, validation and project setup. You do not need to write JSON mappings or manually select a small evidence subset.
+
+```mermaid
+flowchart LR
+    A[Main text, SI and tables] --> B[Scout extraction]
+    B --> C[Lossless knowledge.json]
+    C --> D[DrugMasterSkills importer]
+    R[Your design requirements] --> D
+    D --> E[Accepted SAR library]
+    D --> Q[Quarantine and audit bundle]
+    E --> F[Agent selects seeds and prepares project]
+    F --> G[Validated design, scoring and SAR review]
+```
+
+An accepted entry needs a name or article compound label, a valid structure, and at least one evidenced activity **or** SAR record. Missing structures, unresolved conflicts and unsupported bindings are quarantined. Custom fields, source-specific SMILES, confidence and original evidence remain available; the original export is never overwritten. The Agent retains the complete audit bundle, and only the accepted library is registered for design. Curation runs in DrugMasterSkills: Scout's extraction code and export schema are unchanged.
+
+Include the target/readout, desired improvements, constraints and budget in your brief where known. The Agent can complete curation first and identify any essential missing design information. See the [handoff guide for users and Agents](docs/DRUGMASTER_HANDOFF.md) and [Agent entry](AGENTS.md).
+
 ## Development and history
 
 - [Developer guide](docs/DEVELOPER_GUIDE.md)
